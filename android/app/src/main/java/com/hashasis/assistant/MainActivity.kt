@@ -713,7 +713,7 @@ class MainActivity : Activity() {
         fun notifAccessEnabled(): Boolean {
             return try {
                 val enabled = Settings.Secure.getString(
-                    contentResolver, Settings.Secure.ENABLED_NOTIFICATION_LISTENERS
+                    contentResolver, "enabled_notification_listeners"  // Settings.Secure hidden constant
                 ).orEmpty()
                 enabled.contains(packageName)
             } catch (e: Exception) { false }
