@@ -44,7 +44,11 @@ jobs:
 
       - name: Build debug APK (installable)
         working-directory: android
-        run: ./gradlew assembleDebug --stacktrace --no-daemon
+        run: |
+          ./gradlew assembleDebug --stacktrace --no-daemon > /tmp/gradle-build.log 2>&1 || true
+          echo "----- last 60 lines -----"; tail -n 60 /tmp/gradle-build.log
+          grep -E "^e: |error:|FAILED|What went wrong|Execution failed|Unresolved reference" -A3 /tmp/gradle-build.log | head -n 160 | while IFS= read -r line; do echo "::error::BUILD: $line"; done || true
+          test -f app/build/outputs/apk/debug/app-debug.apk
 
       - name: Prepare HashAsis.apk
         run: cp android/app/build/outputs/apk/debug/app-debug.apk HashAsis.apk && ls -lh HashAsis.apk

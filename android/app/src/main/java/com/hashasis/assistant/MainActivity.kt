@@ -579,10 +579,11 @@ class MainActivity : Activity() {
             if (resolved.isBlank()) return false
             if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
                 return try {
-                    val sm = if (Build.VERSION.SDK_INT >= 31) {
+                    val sm: SmsManager = if (Build.VERSION.SDK_INT >= 31) {
                         getSystemService(SmsManager::class.java)
                     } else {
-                        @Suppress("DEPRECATION") SmsManager.getDefault()
+                        @Suppress("DEPRECATION")
+                        SmsManager.getDefault()
                     }
                     val parts = sm.divideMessage(body ?: "")
                     if (parts.size > 1) sm.sendMultipartTextMessage(resolved, null, parts, null, null)
