@@ -32,11 +32,14 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Verify committed Gradle wrapper (8.7)
+      - name: Generate Gradle wrapper
         working-directory: android
         run: |
-          sh ./gradlew --version
-          echo "wrapper ready"
+          echo "::error::FBEGIN generate wrapper"
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+          echo "::error::FEND generate wrapper exit=$?"
+          ls -la gradle/wrapper/
+          test -f gradle/wrapper/gradle-wrapper.jar && echo "::error::WRAPPER_JAR_OK" || echo "::error::WRAPPER_JAR_MISSING"
 
       - name: Download built-in AI model (SmolLM2, on-device)
         continue-on-error: true
