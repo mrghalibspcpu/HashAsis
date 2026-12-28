@@ -28,3 +28,10 @@ Apna **naam**, **sir/madam** bolne ka andaz, **voice ki language** (UK/US Englis
 Agar APK abhi install na ho, browser mein bhi HashAsis chalega (voice ke liye Chrome behtar hai). Server chalane ke liye: `python3 -m hashassis.server` phir `http://127.0.0.1:8765`.
 
 *HashAsis hamesha tumhari khidmat mein, dost. Koi masla ho to bas bolo: "Help".*
+
+## v1.0.2 — Connectors lagao, asal kaam karao
+1. **AI Brain (2 minute, free):** Connect tab → Groq (console.groq.com) ya Gemini (aistudio.google.com) free key banao → paste karke **Save** → **Test**. Ab HashAsis har sawal ka jawab dega aur voice chat karega.
+2. **WhatsApp auto-send:** Connect tab → "WhatsApp Auto-Send" → Accessibility ON karo (Settings mein HashAsis select karke on). Phir bolo: "WhatsApp Ahmed saying main pohanch gaya" — HashAsis khud type karke Send dila dega. (Bina iske message type hota hai, Send aap dabate ho — Android ki had hai.)
+3. **Gmail asal email:** myaccount.google.com → Security → 2-Step ON → App passwords → 16-char password banao → Connect tab mein Gmail + wo password save karo (server chal raha ho to). Phir "Check my inbox" asal emails parhega.
+4. **Telegram:** @BotFather se bot banao → token + chat_id save karo → test message jayega.
+5. Bolo: "Play Coke Studio" — video HashAsis player mein chalega. "Torch jalao", "Call mother", "Kya time hai" — sab asal mein hoga (permissions Settings se dedo).

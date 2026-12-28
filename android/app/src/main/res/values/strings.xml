@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HashAsis</string>
+    <string name="accessibility_description">HashAsis uses this only to send WhatsApp messages you confirmed in the app: it types the message and taps Send inside WhatsApp. It does not read your chats or passwords.</string>
 </resources>

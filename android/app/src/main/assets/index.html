@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HashAsis">
-<meta name="description" content="HashAsis — Hash Assistant. Your personal Jarvis: voice, calculator, calendar, WhatsApp, Gmail, YouTube and more.">
-<title>HashAsis — Hash Assistant</title>
+<meta name="description" content="HashAsis — Hash Assistant. A real Jarvis-style voice assistant: chat, voice, WhatsApp, Gmail, YouTube player, calendar, calls, SMS, torch and connectors.">
+<title>HashAsis — Your Jarvis Assistant</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
@@ -18,96 +18,167 @@
 
 <header class="topbar">
   <div class="brand">
-    <div class="logo" aria-hidden="true">
-      <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#38e1ff" stroke-width="3" stroke-dasharray="42 14" stroke-linecap="round"/><path d="M22 16v32M42 16v32M22 32h20" stroke="#eafcff" stroke-width="6" stroke-linecap="round"/></svg>
-    </div>
-    <div>
+    <div class="logo" aria-hidden="true"><img src="icon-192.png" alt="" width="44" height="44"></div>
+    <div class="brand-text">
       <h1>HashAsis</h1>
-      <p id="tagline">HASH ASSISTANT · YOUR PERSONAL JARVIS</p>
+      <p><span class="dot dot-ok"></span><span id="statusLine">Online · Jarvis mode</span></p>
     </div>
   </div>
   <div class="top-actions">
-    <button id="wakeBtn" class="pill-btn" type="button" aria-pressed="false" title="Hands-free wake word: say Hey HashAsis">🎙 Wake word</button>
-    <button id="settingsBtn" class="pill-btn" type="button" title="Settings">⚙ Settings</button>
+    <button id="wakeBtn" class="pill-btn" type="button" aria-pressed="false" title="Wake word: Hey HashAsis">🎙 Wake</button>
+    <button id="quickSettingsBtn" class="icon-btn" type="button" title="Settings" aria-label="Settings">⚙</button>
   </div>
 </header>
 
-<main>
-  <section class="orb-wrap" aria-label="HashAsis orb">
-    <div id="orb" class="orb" role="button" tabindex="0" aria-label="Tap to talk to HashAsis">
-      <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
-      <div class="orb-core"><span class="orb-h">H</span></div>
-      <div class="ticks" aria-hidden="true"></div>
+<main id="main">
+  <!-- ================= CHAT ================= -->
+  <section class="view" id="view-chat">
+    <div class="greet-card">
+      <div>
+        <p class="greet-time" id="greetTime">Assalamu alaikum</p>
+        <h2 id="greetName">At your service, sir.</h2>
+        <p class="greet-sub" id="greetDate">—</p>
+      </div>
+      <button class="brief-btn" id="briefBtn" type="button">🌅 Briefing</button>
     </div>
-    <p id="statusText" class="status">Tap the orb or say “Hey HashAsis”</p>
-    <div id="eq" class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+    <div id="chips" class="chips" aria-label="Suggestions"></div>
+
+    <div id="transcript" class="transcript" aria-live="polite"></div>
+    <div id="typing" class="typing hidden"><span></span><span></span><span></span></div>
+
+    <section id="ytCard" class="yt-card hidden">
+      <div class="yt-head"><b>▶️ YouTube Player</b><button class="mini-btn" id="ytClose" type="button">✕</button></div>
+      <div class="yt-frame-wrap"><iframe id="ytFrame" title="YouTube player" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>
+      <p class="hint" id="ytHint">Playing inside HashAsis. In the Android app videos play in the built-in full-screen player.</p>
+    </section>
+
+    <section id="calcPanel" class="panel hidden" aria-label="Calculator">
+      <div class="panel-head"><h2>Calculator</h2><button class="mini-btn" data-close="calcPanel" type="button">✕</button></div>
+      <div id="calcDisplay" class="calc-display">0</div>
+      <div id="calcResult" class="calc-result"></div>
+      <div class="pad">
+        <button data-k="C" type="button">C</button><button data-k="±" type="button">±</button><button data-k="%" type="button">%</button><button data-k="÷" class="op" type="button">÷</button>
+        <button data-k="7" type="button">7</button><button data-k="8" type="button">8</button><button data-k="9" type="button">9</button><button data-k="×" class="op" type="button">×</button>
+        <button data-k="4" type="button">4</button><button data-k="5" type="button">5</button><button data-k="6" type="button">6</button><button data-k="−" class="op" type="button">−</button>
+        <button data-k="1" type="button">1</button><button data-k="2" type="button">2</button><button data-k="3" type="button">3</button><button data-k="+" class="op" type="button">+</button>
+        <button data-k="0" type="button">0</button><button data-k=".">.</button><button data-k="⌫" type="button">⌫</button><button data-k="=" class="eqbtn" type="button">=</button>
+      </div>
+    </section>
+
+    <form id="composer" class="composer">
+      <button id="micBtn" class="mic-btn" type="button" aria-label="Talk to HashAsis">🎤</button>
+      <input id="textInput" type="text" autocomplete="off" enterkeyhint="send" placeholder="Message HashAsis… or tap 🎤 and speak">
+      <button class="send-btn" type="submit" aria-label="Send">➤</button>
+    </form>
+    <p class="foot">HashAsis 1.0.2 · Local brain works offline · Add an AI key in <a href="#" id="footConnectors">Connectors</a> for real open chat</p>
   </section>
 
-  <section id="transcript" class="transcript" aria-live="polite"></section>
+  <!-- ================= VOICE ================= -->
+  <section class="view hidden" id="view-voice">
+    <div class="orb-wrap">
+      <div id="orb" class="orb" role="button" tabindex="0" aria-label="Tap to talk">
+        <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+        <div class="orb-core"><span class="orb-h">H</span></div>
+        <div class="ticks" aria-hidden="true"></div>
+      </div>
+      <p id="statusText" class="status">Tap the orb and speak</p>
+      <div id="eq" class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <p id="heardText" class="heard"></p>
+    </div>
 
-  <nav class="chips" aria-label="Quick actions">
-    <button class="chip" data-cmd="briefing">🌅 Briefing</button>
-    <button class="chip" data-cmd="calculate">🧮 Calculator</button>
-    <button class="chip" data-cmdpanel="calcPanel">🧮 Keypad</button>
-    <button class="chip" data-cmdpanel="calPanel">📅 Calendar</button>
-    <button class="chip" data-cmd="open whatsapp">💬 WhatsApp</button>
-    <button class="chip" data-cmd="open gmail">📧 Gmail</button>
-    <button class="chip" data-cmd="play music on youtube">▶️ YouTube Music</button>
-    <button class="chip" data-cmd="what time is it">🕐 Time</button>
-    <button class="chip" data-cmd="set a timer for 10 minutes">⏱ Timer 10m</button>
-    <button class="chip" data-cmd="help">❓ Help</button>
-  </nav>
+    <div class="card-list">
+      <div class="setting-card">
+        <div><b>💬 Continuous voice chat</b><p>HashAsis sunega → jawab dega → phir sunega. Bilkul real conversation jaisa.</p></div>
+        <button id="voiceChatBtn" class="primary-btn small" type="button">Start</button>
+      </div>
+      <div class="setting-card">
+        <div><b>🎙 Wake word</b><p>Bas bolo “Hey HashAsis” — kahin se bhi baat shuru. App khula rakhein.</p></div>
+        <button id="wakeBtn2" class="toggle-btn" type="button" aria-pressed="false">Off</button>
+      </div>
+      <div class="setting-card">
+        <div><b>🗣 Voice language</b><p>English UK/US/Pakistan ya Urdu awaz.</p></div>
+        <select id="voiceLang">
+          <option value="en-GB">English (UK)</option><option value="en-US">English (US)</option>
+          <option value="en-PK">English (Pakistan)</option><option value="ur-PK">اردو (Urdu)</option>
+        </select>
+      </div>
+      <div class="setting-card">
+        <div><b>🔊 Speak replies</b><p>HashAsis ki awaz on/off.</p></div>
+        <button id="voiceToggle" class="toggle-btn on" type="button" aria-pressed="true">On</button>
+      </div>
+    </div>
+    <p class="hint center">Voice tips: short clear sentence bolo. “HashAsis, play…” kehne se wake phrase foran pehchana jata hai. Sensitive kaam (call/SMS/email) hamesha aapki confirmation se hoga.</p>
+  </section>
 
-  <section id="calcPanel" class="panel hidden" aria-label="Calculator keypad">
-    <div class="panel-head"><h2>Calculator</h2><button class="mini-btn" data-close="calcPanel">✕</button></div>
-    <div id="calcDisplay" class="calc-display">0</div>
-    <div id="calcResult" class="calc-result"></div>
-    <div class="pad">
-      <button data-k="C">C</button><button data-k="±">±</button><button data-k="%">%</button><button data-k="÷" class="op">÷</button>
-      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="×" class="op">×</button>
-      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="−" class="op">−</button>
-      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="+" class="op">+</button>
-      <button data-k="0">0</button><button data-k=".">.</button><button data-k="⌫">⌫</button><button data-k="=" class="eqbtn">=</button>
+  <!-- ================= CONNECTORS ================= -->
+  <section class="view hidden" id="view-connectors">
+    <div class="section-head">
+      <h2>🔌 Connectors</h2>
+      <p>Yahan apni apps/services connect karo — phir HashAsis unhein asal mein use karega, sirf kholega nahi. Keys sirf is device par save hoti hain (server mode mein aapke apne server ki encrypted-by-file store mein).</p>
+    </div>
+    <div id="connectorList"></div>
+    <div class="info-card">
+      <b>Kaunsa connector pehle lagao?</b>
+      <p>1) <b>AI Brain</b> — Gemini/Groq free key (2 minute) → har sawal ka jawab + asli guftagu.<br>
+      2) <b>WhatsApp Auto-Send</b> — Accessibility on karo → HashAsis message likh kar khud Send dabayega.<br>
+      3) <b>YouTube Player</b> — koi key nahi chahiye, videos HashAsis ke andar chalenge.<br>
+      4) <b>Telegram / Gmail</b> — apna bot/account lagao → asal messages/email bhejho aur inbox parho.</p>
     </div>
   </section>
 
-  <section id="calPanel" class="panel hidden" aria-label="Calendar">
-    <div class="panel-head"><h2>Calendar &amp; Reminders</h2><button class="mini-btn" data-close="calPanel">✕</button></div>
-    <form id="calForm" class="cal-form">
+  <!-- ================= CALENDAR ================= -->
+  <section class="view hidden" id="view-calendar">
+    <div class="section-head"><h2>📅 Calendar &amp; Tasks</h2><p>Device calendar (APK) ya local calendar (web). Naya event bolo ya form bharo.</p></div>
+    <form id="calForm" class="card-form">
       <input id="calTitle" type="text" placeholder="Event title — e.g. Doctor appointment" required>
       <input id="calWhen" type="datetime-local" required>
-      <button type="submit" class=" primary-btn">＋ Add event</button>
+      <button type="submit" class="primary-btn">＋ Add event</button>
     </form>
-    <p class="hint">Or just say: “Add meeting tomorrow at 3 PM”.</p>
+    <div class="row-between"><h3>Upcoming</h3><button id="refreshCal" class="chip-btn" type="button">⟳ Refresh device calendar</button></div>
     <ul id="calList" class="cal-list"></ul>
+    <p class="hint" id="calHint">APK mein “Refresh” aapke phone calendar se asal events layega.</p>
   </section>
 
-  <section id="settingsPanel" class="panel hidden" aria-label="Settings">
-    <div class="panel-head"><h2>Settings</h2><button class="mini-btn" data-close="settingsPanel">✕</button></div>
-    <label>Your name <input id="setName" type="text" placeholder="e.g. Ahmed"></label>
-    <label>Address me as
-      <select id="setHonor"><option value="sir">Sir</option><option value="madam">Madam</option><option value="">No honorific</option></select>
-    </label>
-    <label>Voice language
-      <select id="setLang">
-        <option value="en-GB">English (UK)</option><option value="en-US">English (US)</option>
-        <option value="en-PK">English (Pakistan)</option><option value="ur-PK">اردو (Urdu)</option>
-      </select>
-    </label>
-    <label class="check"><input id="setVoice" type="checkbox" checked> Speak replies aloud</label>
-    <label class="check"><input id="setWake" type="checkbox"> Hands-free wake word (“Hey HashAsis”)</label>
-    <button id="saveSettings" class="primary-btn" type="button">Save settings</button>
-    <p class="hint" id="bridgeInfo"></p>
+  <!-- ================= SETTINGS ================= -->
+  <section class="view hidden" id="view-settings">
+    <div class="section-head"><h2>⚙ Settings</h2></div>
+    <div class="card-form">
+      <label>Your name<input id="setName" type="text" placeholder="e.g. Ahmed"></label>
+      <label>Address me as
+        <select id="setHonor"><option value="sir">Sir</option><option value="madam">Madam</option><option value="">No honorific</option></select>
+      </label>
+      <label class="check"><input id="setVoice" type="checkbox" checked> Speak replies aloud</label>
+      <label class="check"><input id="setWake" type="checkbox"> Hands-free wake word (“Hey HashAsis”)</label>
+      <button id="saveSettings" class="primary-btn" type="button">Save settings</button>
+    </div>
+    <div class="info-card">
+      <b>Device permissions (Android app)</b>
+      <p id="bridgeInfo">—</p>
+      <div class="btn-row">
+        <button id="permCall" class="chip-btn" type="button">📞 Call permission</button>
+        <button id="permSms" class="chip-btn" type="button">✉️ SMS permission</button>
+        <button id="permCal" class="chip-btn" type="button">📅 Calendar permission</button>
+        <button id="permAcc" class="chip-btn gold" type="button">♿ WhatsApp Auto-Send (Accessibility)</button>
+      </div>
+      <p class="hint">Permissions is liye hain taake HashAsis asal mein call mila sake, SMS bhej sake aur calendar likh sake — bina aapko har dafa app kholna pare.</p>
+    </div>
+    <div class="info-card">
+      <b>About</b>
+      <p>HashAsis 1.0.2 — Hash Assistant · Inspired by OpenJarvis · Local-first<br>
+      Mode: <span id="modeLine">Web</span></p>
+    </div>
   </section>
-
-  <form id="composer" class="composer">
-    <input id="textInput" type="text" autocomplete="off" enterkeyhint="send"
-           placeholder="Ask HashAsis… e.g. WhatsApp Ahmed saying I’m on my way">
-    <button id="micBtn" class="mic-btn" type="button" aria-label="Talk">🎤</button>
-    <button class="send-btn" type="submit" aria-label="Send">➤</button>
-  </form>
-  <p class="foot">HashAsis works offline · Voice, calculator, calendar, WhatsApp, Gmail, YouTube, calls, timers &amp; more · Inspired by OpenJarvis</p>
 </main>
+
+<nav class="bottom-nav" aria-label="Main">
+  <button class="nav-btn active" data-view="chat" type="button"><span class="nav-ic">💬</span>Chat</button>
+  <button class="nav-btn" data-view="voice" type="button"><span class="nav-ic">🎙</span>Voice</button>
+  <button class="nav-btn" data-view="connectors" type="button"><span class="nav-ic">🔌</span>Connect</button>
+  <button class="nav-btn" data-view="calendar" type="button"><span class="nav-ic">📅</span>Calendar</button>
+  <button class="nav-btn" data-view="settings" type="button"><span class="nav-ic">⚙</span>Settings</button>
+</nav>
+
 <script src="app.js"></script>
 </body>
 </html>

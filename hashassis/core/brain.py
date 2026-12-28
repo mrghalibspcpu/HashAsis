@@ -42,6 +42,18 @@ class Brain:
         t = re.sub(r"^(hey|ok|okay|hello)\s+(hashasis|hash\s*assistant|jarvis)\b[, ]*", "", t).strip()
         t = re.sub(r"^(hashasis|jarvis)\b[, ]*", "", t).strip()
 
+
+        # Roman Urdu core commands
+        for a_ru, b_en in [
+            ("kya time hai", "what is the time"), ("time kya hai", "what is the time"),
+            ("aaj ki tareekh", "what is the date today"), ("tareekh kya hai", "what is the date today"),
+            ("hisab karo", "calculate"), ("hisab nikalo", "calculate"), ("hisab kar do", "calculate"),
+            ("torch jalao", "turn on the torch"), ("torch bujhao", "turn off the torch"),
+            ("flashlight jalao", "turn on the torch"), ("flashlight bujhao", "turn off the torch"),
+            ("kaisi hai", "how are you"), ("kaisa hai", "how are you"), ("shukriya", "thank you"),
+        ]:
+            t = t.replace(a_ru, b_en)
+
         r = self._route(t, text)
         if r: 
             STORE.remember("assistant", r["text"]); return r
@@ -158,6 +170,51 @@ class Brain:
             return reply(f"Sending SMS to {m.group(1).title()}, sir.",
                          {"type": "sms", "contact_name": m.group(1).strip(), "body": m.group(2).strip()}, "sms")
 
+        # --- torch / flashlight (real device action via bridge)
+        if "torch" in t or "flashlight" in t:
+            on = not any(w in t for w in ("off", "bujhao", "band"))
+            return reply("Torch on kar diya, sir. 🔦" if on else "Torch off kar diya, sir.",
+                         {"type": "torch", "on": on}, "torch")
+
+        # --- Telegram (real send via connector)
+        if "telegram" in t:
+            msg = ""
+            mm = re.search(r"telegram(?:\s+message)?\s*(?:to\s+)?(?:saying|:)?\s*(.+)", t)
+            if mm:
+                msg = re.sub(r"^(saying|message)\s+", "", mm.group(1).strip())
+            try:
+                from ..connectors import registry as _reg
+                from ..connectors.telegram import send_message as _tg_send
+                if _reg.configured("telegram", "token", "chatId") and msg:
+                    res = _tg_send(_reg.get("telegram", "token"), _reg.get("telegram", "chatId"), msg)
+                    if res.get("ok"):
+                        return reply("Telegram bhej diya, sir. ✅", {"type": "telegram", "text": msg}, "telegram")
+                    return reply(f"Telegram error: {res.get('error')}, sir.", {"type": "telegram", "text": msg}, "telegram")
+            except Exception:
+                pass
+            if msg:
+                return reply("Telegram message tayyar hai, sir. Pehle Connectors mein bot lagao — 1 minute lagega — phir main asal mein bhejunga.",
+                             {"type": "telegram", "text": msg}, "telegram_setup")
+            return reply("Connectors tab mein Telegram bot lagao, sir. Phir bolo: Telegram par ye bhejo.")
+
+        # --- Gmail inbox (real read via IMAP connector) + compose/send
+        if "inbox" in t or "check mail" in t or "check email" in t or "new emails" in t or "inbox parho" in t:
+            try:
+                from ..connectors import registry as _reg
+                if _reg.configured("gmail", "email", "apppw"):
+                    from ..connectors.gmail import list_inbox as _list_inbox
+                    res = _list_inbox(_reg.get("gmail", "email"), _reg.get("gmail", "apppw"), 6)
+                    if res.get("ok"):
+                        msgs = res.get("messages", [])
+                        if not msgs:
+                            return reply("Inbox khaali hai, sir — koi nayi email nahi.")
+                        lst = " ".join(f"{i+1}. {m['from']} — {m['subject']}." for i, m in enumerate(msgs))
+                        return reply(f"Tumhare inbox mein ye emails hain, sir: {lst}")
+                    return reply(f"Inbox error: {res.get('error')}", {"type": "gmail_inbox"}, "gmail_inbox")
+            except Exception:
+                pass
+            return reply("Opening your Gmail inbox, sir.", {"type": "open_url", "url": "https://mail.google.com/mail/u/0/#inbox"}, "gmail_inbox")
+
         # --- Gmail
         if "gmail" in t or "email" in t or "e-mail" in t or "mail to" in t:
             to = _after(r"(?:email|mail|gmail)(?:\s+to)?\s+([a-z0-9.@_-]+)", t)
@@ -165,8 +222,19 @@ class Brain:
             body = _after(r"(?:saying|body)\s+(.+)$", t)
             if not body and "saying" in t:
                 body = t.split("saying",1)[1].strip()
+            real_to = to if "@" in to else ""
+            try:
+                from ..connectors import registry as _reg
+                if _reg.configured("gmail", "email", "apppw") and real_to:
+                    from ..connectors.gmail import send_email as _send_email
+                    res = _send_email(_reg.get("gmail", "email"), _reg.get("gmail", "apppw"), real_to, subj, body)
+                    if res.get("ok"):
+                        return reply(f"Email bhej diya, sir. {real_to} ko.", {"type": "gmail_compose", "to": real_to, "subject": subj, "body": body, "sent": True}, "gmail_sent")
+                    return reply(f"Email error: {res.get('error')}", {"type": "gmail_compose", "to": real_to, "subject": subj, "body": body}, "gmail")
+            except Exception:
+                pass
             return reply(f"Composing your email{(' to ' + to) if to else ''}, sir.",
-                         gmail_action(to if "@" in to else "", subj, body), "gmail")
+                         gmail_action(real_to, subj, body), "gmail")
         if "inbox" in t or "check mail" in t or "check email" in t or "new emails" in t:
             return reply("Opening your Gmail inbox, sir.", {"type": "open_url", "url": "https://mail.google.com/mail/u/0/#inbox"}, "gmail_inbox")
 

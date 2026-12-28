@@ -1,4 +1,4 @@
-# HashAsis — Hash Assistant 🤖
+# HashAsis — Hash Assistant 🤖 v1.0.2
 
 **Your personal Jarvis, on your phone.** Fast, beautiful, professional and foolproof.
 Talk to it hands-free — it answers, speaks, calculates, manages your calendar,
@@ -10,6 +10,17 @@ Inspired by [OpenJarvis](https://github.com/open-jarvis/OpenJarvis)
 tools & connectors — re-imagined as a native Android app + installable web app.
 
 ---
+
+## 🆕 v1.0.2 — Real working assistant (not just app-opener!)
+- 💬 **Asli guftagu:** Connectors mein Groq/Gemini/OpenAI free key lagao → har sawal ka jawab, voice chat (sunna→bolna→sunna loop)
+- 💬 **WhatsApp asal send:** Accessibility auto-send (khud type + Send) ya WhatsApp Cloud API connector (server se send)
+- 📧 **Gmail asal bhejna/parhna:** Gmail + App Password connector (SMTP/IMAP) — “Check my inbox” asal emails sunayega
+- ✈️ **Telegram bot connector:** asal messages kahin se bhi bhejho
+- ▶️ **YouTube in-app player:** “Play …” → video HashAsis ke andar full-screen player mein
+- 📞 **Asal call/SMS/torch/calendar:** CALL/SMS permissions se asal call mila dega, asal SMS bhejega (SmsManager), torch toggle, device calendar asal parho/likho
+- 🔌 **Connectors tab:** har service khud add/configure/test karo — keys sirf device/server par save
+- 🎨 **Professional UI + naya icon:** Chat / Voice / Connect / Calendar / Settings, Roman Urdu commands bhi (“kya time hai”, “torch jalao”)
+- 🔒 Sensitive kaam (call/SMS/email/bhejma) hamesha aapki confirmation se
 
 ## 📱 Get the APK (real Android app)
 

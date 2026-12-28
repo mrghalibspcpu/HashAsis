@@ -27,3 +27,27 @@ def test_intents():
     assert r["text"]
     r = b.think("email ali@example.com saying hello there")
     assert r["action"]["type"] == "gmail_compose"
+
+def test_roman_urdu_and_torch():
+    r = b.think("kya time hai")
+    assert "it is" in r["text"].lower()
+    r = b.think("torch jalao")
+    assert r["action"]["type"] == "torch" and r["action"]["on"] is True
+    r = b.think("torch bujhao")
+    assert r["action"]["type"] == "torch" and r["action"]["on"] is False
+
+def test_telegram_connector_route():
+    r = b.think("telegram par ye bhejo: salam dost")
+    # either sent (if configured in dev env) or setup guidance — never crashes
+    assert r["action"]["type"] in ("telegram", "telegram_setup")
+
+def test_registry_masks_secrets(tmp_path, monkeypatch):
+    monkeypatch.setenv("HASHASIS_CONNECTORS_FILE", str(tmp_path / "c.json"))
+    from hashassis.connectors import registry
+    registry.save("gmail", {"email": "me@gmail.com", "apppw": "abcd efgh ijkl mnop"})
+    assert registry.configured("gmail", "email", "apppw")
+    m = registry.masked()["gmail"]["fields"]
+    assert "mnop" in m["apppw"] and "abcd" not in m["apppw"]
+    from hashassis.connectors.gmail import send_email
+    res = send_email("", "", "a@b.com", "s", "b")
+    assert res["ok"] is False and res.get("dryrun") is True
