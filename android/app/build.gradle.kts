@@ -11,8 +11,8 @@ android {
         applicationId = "com.hashasis.assistant"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.3.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -58,6 +58,6 @@ android {
 dependencies {
     // On-device AI (built into the APK, no API key / no internet needed).
     // CPU inference only; model file is fetched in CI into assets/model.task.
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.13.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }

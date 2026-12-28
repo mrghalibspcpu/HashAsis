@@ -32,9 +32,11 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Generate Gradle wrapper
+      - name: Verify committed Gradle wrapper (8.7)
         working-directory: android
-        run: gradle wrapper --gradle-version 8.7 --distribution-type bin
+        run: |
+          sh ./gradlew --version
+          echo "wrapper ready"
 
       - name: Download built-in AI model (SmolLM2, on-device)
         continue-on-error: true

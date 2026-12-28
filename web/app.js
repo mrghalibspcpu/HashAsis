@@ -550,7 +550,7 @@ function thinkLocal(rawInput){
     return reply(`Aaj ki baat${hon()}: “${QUOTES[new Date().getDate()%QUOTES.length]}” Allah tumhein kamyab kare.`,{type:"none"},"quote");
   }
   if(/tumhari umar|tum kitne saal|how old are you/.test(t))
-    return reply(`Main HashAsis software hoon${hon()} — mera version 1.2.0 hai, umar saalon mein nahi gin-ti. Lekin tum pooch sakte ho, jawab dunga!`);
+    return reply(`Main HashAsis software hoon${hon()} — mera version 1.3.0 hai, umar saalon mein nahi gin-ti. Lekin tum pooch sakte ho, jawab dunga!`);
   /* country facts: currency / language */
   {
     const FACTS={japan:{cur:"Yen (¥)",lang:"Japanese"},china:{cur:"Yuan",lang:"Mandarin"},india:{cur:"Rupee (₹)",lang:"Hindi/English"},america:{cur:"Dollar ($)",lang:"English"},usa:{cur:"Dollar ($)",lang:"English"},england:{cur:"Pound (£)",lang:"English"},france:{cur:"Euro (€)",lang:"French"},germany:{cur:"Euro (€)",lang:"German"},italy:{cur:"Euro (€)",lang:"Italian"},spain:{cur:"Euro (€)",lang:"Spanish"},turkey:{cur:"Lira",lang:"Turkish"},canada:{cur:"Canadian Dollar ($)",lang:"English/French"},australia:{cur:"Australian Dollar ($)",lang:"English"},pakistan:{cur:"Rupee (Rs)",lang:"Urdu"},korea:{cur:"Won",lang:"Korean"},"south korea":{cur:"Won",lang:"Korean"},brazil:{cur:"Real (R$)",lang:"Portuguese"},russia:{cur:"Rouble",lang:"Russian"},egypt:{cur:"Egyptian Pound",lang:"Arabic"},iran:{cur:"Rial",lang:"Persian (Farsi)"},afghanistan:{cur:"Afghani",lang:"Pashto/Dari"},bangladesh:{cur:"Taka",lang:"Bengali"},malaysia:{cur:"Ringgit (RM)",lang:"Malay"},indonesia:{cur:"Rupiah",lang:"Indonesian"},thailand:{cur:"Baht",lang:"Thai"},qatar:{cur:"Riyal",lang:"Arabic"},"saudi arabia":{cur:"Riyal",lang:"Arabic"},uae:{cur:"Dirham",lang:"Arabic"},emirates:{cur:"Dirham",lang:"Arabic"}};
@@ -1406,7 +1406,7 @@ if($("ytClose"))$("ytClose").onclick=()=>{const f=$("ytFrame");if(f)f.src="";$("
 renderGreeting();renderCalendar();renderConnectors();bindSettings();renderConnectedApps();
 if(bridge&&bridge.getInstalledApps)refreshInstalledApps();
 if(bridge&&bridge.listCalendar)refreshDeviceCalendar();
-const welcome=`Assalamu alaikum${hon()}${myName()} — HashAsis 1.2.0 Agent hazir hai. Bina kisi API ke main khud kaam karta hoon: hisab, mausam, currency, calendar, calls, YouTube, WhatsApp. 🎤 dabao aur bolo — jaise "Mausam kaisa hai", "Screen parho", "Mere WhatsApp messages parho".`;
+const welcome=`Assalamu alaikum${hon()}${myName()} — HashAsis 1.3.0 Agent hazir hai. Bina kisi API ke main khud kaam karta hoon: hisab, mausam, currency, calendar, calls, YouTube, WhatsApp. 🎤 dabao aur bolo — jaise "Mausam kaisa hai", "Screen parho", "Mere WhatsApp messages parho".`;
 addMsg("bot",welcome);
 if(SERVER_MODE&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 if(settings.wake)setWakeMode(true,true);
