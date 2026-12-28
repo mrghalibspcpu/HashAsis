@@ -58,6 +58,6 @@ android {
 dependencies {
     // On-device AI (built into the APK, no API key / no internet needed).
     // CPU inference only; model file is fetched in CI into assets/model.task.
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.1.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }
