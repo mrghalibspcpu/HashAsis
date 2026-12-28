@@ -869,7 +869,7 @@ class MainActivity : Activity() {
         try { recognizer?.destroy() } catch (e: Exception) {}
         recognizer = null
         try { tts?.stop(); tts?.shutdown() } catch (e: Exception) {}
-        llm = null; llmReady = false
+        llmReady = false
         tts = null
         try {
             webView.removeJavascriptInterface("AndroidBridge")
