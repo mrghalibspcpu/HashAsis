@@ -1,0 +1,99 @@
+# HashAsis — Hash Assistant 🤖
+
+**Your personal Jarvis, on your phone.** Fast, beautiful, professional and foolproof.
+Talk to it hands-free — it answers, speaks, calculates, manages your calendar,
+messages on WhatsApp, composes Gmail, plays YouTube, places calls, sets timers
+and alarms, takes notes, and opens apps for you.
+
+Inspired by [OpenJarvis](https://github.com/open-jarvis/OpenJarvis)
+("Personal AI, on Personal Devices") — locally-first architecture, Jarvis persona,
+tools & connectors — re-imagined as a native Android app + installable web app.
+
+---
+
+## 📱 Get the APK (real Android app)
+
+1. Open this repo's **Actions** tab → **Build HashAsis APK** → latest run.
+2. Download the **`HashAsis-APK`** artifact → unzip → install `app-debug.apk`.
+3. Allow "install from unknown sources" if Android asks.
+4. Open **HashAsis**, grant **Microphone** (+ Contacts for name-based calls/messages), and talk!
+
+> Why GitHub Actions builds it: the APK needs JDK 17 + Android SDK. The workflow
+> installs everything, builds the app, and uploads the APK as a downloadable artifact.
+
+Prefer building locally? Open `android/` in **Android Studio** (Ladybug or newer),
+let it sync, then **Run ▶** on your phone — or run `./gradlew assembleDebug`
+(needs JDK 17 + Android SDK 34; the `web/` UI is copied into `android/app/src/main/assets/`).
+
+## 🌐 Instant web app (no install)
+Serve it locally and HashAsis works in your phone browser immediately:
+
+```bash
+pip install -r requirements.txt
+python3 -m hashassis.server        # → http://127.0.0.1:8765
+```
+
+Or `pip install .` then run `hashasis serve`. The web app is a full PWA with an
+offline brain, voice (Chrome/Edge) and every feature below. Add to home screen to install it.
+
+## 🎤 Hands-free voice
+- **Tap the orb / 🎤** and speak — HashAsis listens, thinks, speaks and acts.
+- **Wake word:** turn on **Wake word** and just say **“Hey HashAsis …”** anytime.
+  (In the APK this loops the Android speech recogniser natively; in the browser it uses continuous recognition.)
+
+## 🗣 Things to say (English — Urdu/Roman Urdu understanding grows with the cloud brain)
+| Say this | HashAsis does |
+|---|---|
+| “Calculate 45 times 12” · “What is 20 percent of 500?” | 🧮 Instant answer (numbers in words work too) |
+| “Add meeting tomorrow at 3 PM” · “Briefing” | 📅 Calendar event + morning digest |
+| “WhatsApp Ahmed saying I am on my way” | 💬 Opens WhatsApp chat to Ahmed (contact lookup!) |
+| “Email Fatima about the report, saying …” | 📧 Gmail compose, ready to send |
+| “Play lo-fi music” · “Play cricket highlights on YouTube” | ▶️ YouTube / YouTube Music |
+| “Call mother” · “Call +92 …” | 📞 Dialer (name → number via contacts) |
+| “Set a timer for 10 minutes” · “Wake me at 7 AM” | ⏱ Alarm-clock intents in the app |
+| “Note this down: buy milk” · “My notes” | 📝 Persistent notes |
+| “Open Spotify / Gmail / Maps” · “Where is Faisal Mosque?” | 📱 Apps, sites, search & maps |
+| “What is the time?” · “Tell me a joke” | 🕐 Answers, small talk — Jarvis style |
+
+Everything also works by tapping the quick-action chips, the calculator keypad,
+or the Calendar panel. Settings let you set your name, honorific (sir/madam),
+voice language (UK/US/Pakistan English, Urdu) and voice on/off.
+
+## 🏗 Architecture (OpenJarvis → mobile)
+```
+hashassis/                 Python brain (local-first server + CLI)
+  core/brain.py            Intent router: greetings, calc, calendar, devices…
+  core/config.py           Env config (OPENAI_API_KEY / GEMINI_API_KEY optional)
+  persona.py               Jarvis persona from OpenJarvis, spoken-optimised
+  tools/calculator.py      Safe AST calculator (no eval)
+  tools/calendar_tool.py   Briefings + event parsing
+  tools/device.py          Timers, clocks, app packages
+  connectors/              whatsapp.py · gmail.py · youtube.py · google_calendar.py
+  voice/                   stt.py (faster-whisper) · tts.py (pyttsx3) — server side
+  memory.py                SQLite-free JSON store: notes/events/history
+  server.py                FastAPI: serves web/ + /api/chat
+web/                       PWA (index.html, app.js, styles.css) — works offline,
+                           mirrors the Python brain in JS, native bridge aware
+android/                   Native Kotlin app: WebView + AndroidBridge
+                           (SpeechRecognizer, TextToSpeech, contacts,
+                           WhatsApp/dial/SMS/Gmail/calendar/timer intents)
+```
+
+**Offline-first & private:** the brain runs on-device; no key needed.
+Add `OPENAI_API_KEY` or `GEMINI_API_KEY` and unknown questions are answered by
+the cloud LLM with the Jarvis persona — device actions always stay local.
+
+## 🧪 Tests & dev
+```bash
+pip install -r requirements.txt
+python3 -m pytest tests -q        # brain + calculator tests
+python3 -m hashassis calc 25 times 4
+python3 -m hashassis chat "briefing"
+node --check web/app.js
+```
+
+## 📄 Docs
+- [Architecture & roadmap](docs/ARCHITECTURE.md) — how OpenJarvis concepts map to mobile, WhatsApp Business API path, always-on listening notes.
+- [User guide (Roman Urdu + English)](docs/USER_GUIDE.md)
+
+Apache-2.0 · Made with ❤️ for HashAsis — *Hash Assistant, at your service, sir.*
