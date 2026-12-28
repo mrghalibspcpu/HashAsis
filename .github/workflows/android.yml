@@ -40,31 +40,59 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p android/app/src/main/assets
-          URLS=(
-            "https://huggingface.co/litert-community/SmolLM2-360M-Instruct/resolve/main/SmolLM2-360M-Instruct-cpu-int4.task"
-            "https://huggingface.co/litert-community/SmolLM2-360M-Instruct/resolve/main/SmolLM2-360M-Instruct-cpu-int4.bin"
-            "https://huggingface.co/litert-community/SmolLM2-135M-Instruct/resolve/main/SmolLM2-135M-Instruct-cpu-int4.task"
-            "https://huggingface.co/litert-community/SmolLM2-135M-Instruct/resolve/main/SmolLM2-135M-Instruct-cpu-int4.bin"
-            "https://huggingface.co/litert-community/Gemma2-2B/resolve/main/gemma2-2b-it-cpu-int4.task"
-            "https://huggingface.co/litert-community/Gemma2-2B/resolve/main/Gemma2-2B-cpu-int4.task"
-          )
-          OK=no
-          for u in "${URLS[@]}"; do
-            echo "Trying model source: $u"
-            if curl -fsSL --max-time 900 -o android/app/src/main/assets/model.task "$u"; then
-              SZ=$(stat -c%s android/app/src/main/assets/model.task || echo 0)
-              echo "downloaded $SZ bytes from $u"
-              if [ "$SZ" -gt 20000000 ]; then OK=yes; break; fi
-            fi
-            rm -f android/app/src/main/assets/model.task
-          done
-          if [ "$OK" = "yes" ]; then
-            echo "::notice::Built-in AI model bundled OK ($(stat -c%s android/app/src/main/assets/model.task) bytes)"
-            ls -lh android/app/src/main/assets/model.task
-          else
-            rm -f android/app/src/main/assets/model.task
-            echo "::warning::Built-in AI model download failed — APK lite mode mein banega (offline brain phir bhi chalega)"
-          fi
+          python3 - <<'PYEOF'
+          import json, os, subprocess, sys, urllib.parse, urllib.request
+          REPOS = [
+              "litert-community/SmolLM2-360M-Instruct",
+              "litert-community/SmolLM2-135M-Instruct",
+              "litert-community/Gemma2-2B",
+              "litert-community/Gemma3-1B-IT",
+          ]
+          def get_json(url):
+              req = urllib.request.Request(url, headers={"User-Agent": "HashAsis-CI/1.2"})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  return json.load(r)
+          dest = "android/app/src/main/assets/model.task"
+          found = ""
+          for repo in REPOS:
+              try:
+                  tree = get_json(f"https://huggingface.co/api/models/{repo}/tree/main?recursive=true")
+              except Exception as e:
+                  print(f"repo skip {repo}: {e}")
+                  continue
+              cands = []
+              for f in tree:
+                  name = f.get("path", "")
+                  low = name.lower()
+                  if not low.endswith((".task", ".bin")):
+                      continue
+                  if not any(k in low for k in ("int4", "cpu", "q4")):
+                      continue
+                  size = f.get("size") or 0
+                  if size and size > 900_000_000:
+                      continue
+                  cands.append((size or 10**12, name))
+              cands.sort()
+              for size, name in cands:
+                  url = f"https://huggingface.co/{repo}/resolve/main/{urllib.parse.quote(name)}"
+                  print(f"trying {repo} :: {name} ({size} bytes)")
+                  rc = subprocess.call(["curl", "-fsSL", "--max-time", "1200", "-o", dest, url])
+                  if rc == 0 and os.path.exists(dest) and os.path.getsize(dest) > 20_000_000:
+                      found = f"{repo}/{name}"
+                      break
+                  if os.path.exists(dest):
+                      os.remove(dest)
+              if found:
+                  break
+          if found:
+              sz = os.path.getsize(dest)
+              print(f"::notice::Built-in AI model bundled OK from {found} ({sz} bytes)")
+          else:
+              if os.path.exists(dest):
+                  os.remove(dest)
+              print("::warning::Built-in AI model download failed — APK lite mode mein banega (offline brain phir bhi chalega)")
+          PYEOF
+          ls -lh android/app/src/main/assets/ || true
 
       - name: Sync web UI into APK assets
         run: |
