@@ -121,3 +121,10 @@ node --check web/app.js
 - [User guide (Roman Urdu + English)](docs/USER_GUIDE.md)
 
 Apache-2.0 · Made with ❤️ for HashAsis — *Hash Assistant, at your service, sir.*
+
+## v1.3.0 — Built-in AI inside the app (no API at all)
+
+- **Real on-device LLM bundled in the APK**: SmolLM2-360M-Instruct (`.litertlm`, ~374 MB) runs locally via **LiteRT-LM** (`com.google.ai.edge.litertlm:litertlm-android:0.16.1`). No API key, no internet needed for chat — the model initializes on first launch and answers offline.
+- Everything from v1.2.0 remains: offline knowledge brain (facts, currency/language table, average/simple-interest/percent-change, mini-dictionary), live free sources (weather/currency/crypto/Wikipedia/math), agent controls (screen tap/scroll, WhatsApp reading, YouTube like/comment), connected apps.
+- Note: the bundled model is small (360M) — great for everyday chat in English/Roman Urdu, best topped up by the live sources for fresh facts.
+

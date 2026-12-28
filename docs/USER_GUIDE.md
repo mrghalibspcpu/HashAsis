@@ -48,3 +48,11 @@ Agar APK abhi install na ho, browser mein bhi HashAsis chalega (voice ke liye Ch
 - App mein **built-in AI** hai (phone ke andar hi chalta hai, offline). Settings mein "Built-in AI: ready" nazar aye to samjho model load hai.
 - Agar "lite mode" likha ho to samjho is build mein model bundle nahi hua — phir bhi offline brain, mausam/currency (internet par) sab chalega. Dono surat mein **koi API key lazmi nahi**.
 - Try karo: "Pakistan kab bana?", "Islam ke 5 rukn?", "Japan ki currency?", "Average of 10, 20, 30", "50000 par 5 percent 3 saal simple interest", "Success ka matlab?", "Ek nazm likho dosti par", "Mausam kaisa hai?"
+
+## v1.3.0 — Built-in AI (app ke andar)
+
+- **Android APK mein asal on-device AI model hai** (SmolLM2-360M, LiteRT-LM). Chat ke liye **koi API key nahi chahiye**, internet bhi nahi chahiye — model phone ke andar hi jawab deta hai.
+- Pehli dafa app khule to model load hone mein kuch seconds lag sakte hain.
+- Fresh maloomat (mausam, currency, crypto) ke liye app free live sources bhi use karta hai; baqi sab offline brain se.
+- Apk ka size bare (~375 MB) model ki wajah se hai — ye normal hai.
+
