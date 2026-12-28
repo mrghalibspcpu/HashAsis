@@ -863,10 +863,8 @@ class MainActivity : Activity() {
                     )
                     var acc = ""
                     kotlinx.coroutines.runBlocking {
-                        conversation.sendMessageStream(prompt ?: "").collect { partial: Message ->
-                            val t = extractMessageText(partial)
-                            acc = if (t.startsWith(acc)) t else acc + t
-                        }
+                        val resultMsg: Message = conversation.sendMessage(Message.user(prompt ?: ""))
+                        acc = extractMessageText(resultMsg)
                     }
                     ans = acc.trim()
                     try { conversation.close() } catch (e: Exception) {}
