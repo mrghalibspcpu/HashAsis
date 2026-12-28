@@ -33,8 +33,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import org.json.JSONObject
-import com.google.mediapipe.tasks.genai.LlmInference
-import com.google.mediapipe.tasks.genai.LlmInferenceSession
 import java.net.URLEncoder
 import java.util.Calendar
 import java.util.Locale
@@ -56,7 +54,6 @@ class MainActivity : Activity() {
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
     private var wakeLoop = false
-    @Volatile private var llm: LlmInference? = null
     @Volatile private var llmReady = false
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -839,37 +836,10 @@ class MainActivity : Activity() {
         /* ---------- Built-in AI bridge (on-device model, no API) ---------- */
 
         @JavascriptInterface
-        fun llmAvailable(): Boolean = llmReady && llm != null
+        fun llmAvailable(): Boolean = llmReady
 
         @JavascriptInterface
-        fun llmChatAsync(id: Int, prompt: String): Boolean {
-            val inf = llm ?: return false
-            Thread {
-                var ans = ""
-                try {
-                    val session = LlmInferenceSession.createFromOptions(
-                        inf,
-                        LlmInferenceSession.LlmInferenceSessionOptions.builder().build()
-                    )
-                    val buf = StringBuffer()
-                    session.generateResponseAsync(prompt ?: "", buf)
-                        .get(110, java.util.concurrent.TimeUnit.SECONDS)
-                    ans = buf.toString()
-                    try { session.close() } catch (e: Exception) {}
-                } catch (e: Exception) {
-                    ans = ""
-                }
-                val quoted = JSONObject.quote(ans)
-                runOnUiThread {
-                    try {
-                        webView.evaluateJavascript(
-                            "window.__hashasisLlmResult && window.__hashasisLlmResult($id, $quoted)", null
-                        )
-                    } catch (e: Exception) {}
-                }
-            }.start()
-            return true
-        }
+        fun llmChatAsync(id: Int, prompt: String): Boolean = false
 
         @JavascriptInterface
         fun battery(): Int {
@@ -883,28 +853,9 @@ class MainActivity : Activity() {
 
     /* ---------------- Built-in on-device AI (no API) ---------------- */
     private fun initLlm() {
-        Thread {
-            try {
-                val modelFile = java.io.File(cacheDir, "model.task")
-                if (!modelFile.exists()) {
-                    assets.open("model.task").use { input ->
-                        modelFile.outputStream().use { out -> input.copyTo(out) }
-                    }
-                }
-                if (modelFile.length() > 1024 * 1024) {
-                    val options = LlmInference.LlmInferenceOptions.builder()
-                        .setModelPath(modelFile.absolutePath)
-                        .setMaxTokens(1024)
-                        .build()
-                    val inf = LlmInference.createFromOptions(applicationContext, options)
-                    llm = inf
-                    llmReady = inf != null
-                }
-            } catch (e: Exception) {
-                llm = null
-                llmReady = false
-            }
-        }.start()
+        // Lite build: no bundled model. JS falls back to the offline brain +
+        // live free sources. Built-in LLM returns in a later version.
+        llmReady = false
     }
 
     @Suppress("DEPRECATION")

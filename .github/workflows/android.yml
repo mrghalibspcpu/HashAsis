@@ -36,83 +36,12 @@ jobs:
         working-directory: android
         run: gradle wrapper --gradle-version 8.7 --distribution-type bin
 
-      - name: Download built-in AI model (on-device, no API)
-        continue-on-error: true
-        run: |
-          mkdir -p android/app/src/main/assets
-          python3 - <<'PYEOF'
-          import json, os, subprocess, sys, urllib.parse, urllib.request
-          dest = "android/app/src/main/assets/model.task"
-          def get_json(url):
-              req = urllib.request.Request(url, headers={"User-Agent": "HashAsis-CI/1.2"})
-              with urllib.request.urlopen(req, timeout=60) as r:
-                  return json.load(r)
-          def try_repo(repo):
-              try:
-                  tree = get_json(f"https://huggingface.co/api/models/{repo}/tree/main?recursive=true")
-              except Exception as e:
-                  print(f"::notice::DIAG repo {repo} ERROR {e}")
-                  return ""
-              names = [f.get("path", "") for f in tree]
-              print(f"::notice::DIAG repo {repo} files={names[:25]}")
-              cands = []
-              for f in tree:
-                  name = f.get("path", "")
-                  low = name.lower()
-                  if not low.endswith((".task", ".bin")):
-                      continue
-                  size = f.get("size") or 0
-                  if size and size > 1_700_000_000:
-                      continue
-                  score = 0
-                  if "int4" in low: score -= 3
-                  if "cpu" in low: score -= 2
-                  if "q4" in low: score -= 1
-                  cands.append((score, size or 10**12, name))
-              cands.sort()
-              for _score, size, name in cands:
-                  url = f"https://huggingface.co/{repo}/resolve/main/{urllib.parse.quote(name)}"
-                  print(f"::notice::DIAG trying {repo} :: {name} ({size} bytes)")
-                  out = subprocess.run(["curl", "-sSL", "--max-time", "1500", "-o", dest, "-w", "HTTP:%{http_code} SIZE:%{size_download}", url], capture_output=True, text=True)
-                  print(f"::notice::CURL {name} -> {out.stdout.strip()} rc={out.returncode} err={out.stderr.strip()[:200]}")
-                  rc = out.returncode
-                  if rc == 0 and os.path.exists(dest) and os.path.getsize(dest) > 20_000_000:
-                      return f"{repo}/{name}"
-                  if os.path.exists(dest):
-                      os.remove(dest)
-              return ""
-          REPOS = ["litert-community/SmolLM2-360M-Instruct", "litert-community/SmolLM2-135M-Instruct",
-                   "litert-community/Gemma2-2B", "litert-community/Gemma3-1B-IT", "litert-community/Gemma3-270M-IT"]
-          found = ""
-          for repo in REPOS:
-              found = try_repo(repo)
-              if found:
-                  break
-          if not found:
-              try:
-                  found_repos = get_json("https://huggingface.co/api/models?author=litert-community&limit=100")
-                  ids = [m.get("id", "") for m in found_repos if "smol" in m.get("id", "").lower() or "gemma" in m.get("id", "").lower()]
-                  print(f"::notice::DIAG search litert smol/gemma repos: {ids[:15]}")
-                  for rid in ids[:6]:
-                      found = try_repo(rid)
-                      if found:
-                          break
-              except Exception as e:
-                  print(f"::notice::DIAG search failed {e}")
-          if found:
-              print(f"::notice::MODEL_OK bundled from {found} ({os.path.getsize(dest)} bytes)")
-          else:
-              if os.path.exists(dest):
-                  os.remove(dest)
-              print("::warning::Built-in AI model download failed — APK lite mode mein banega (offline brain phir bhi chalega)")
-          PYEOF
-          ls -lh android/app/src/main/assets/ || true
-
       - name: Sync web UI into APK assets
         run: |
           mkdir -p android/app/src/main/assets
           cp web/index.html web/styles.css web/app.js web/manifest.webmanifest web/icon.svg web/sw.js android/app/src/main/assets/
           cp web/icon-192.png web/icon-512.png android/app/src/main/assets/ || true
+          [ -f android/app/src/main/assets/model.task ] || echo "lite build: no bundled model (offline brain mode)"
 
       - name: Reuse stable debug signing key (update-over-old)
         uses: actions/cache@v4
@@ -137,11 +66,10 @@ jobs:
             echo "Stable signing ON — APK purane version par update hoga"
           else
             echo "SIGN_MODE=debug" >> "$GITHUB_ENV"
-            echo "No signing secret — debug build"
+            echo "No signing secret — debug build (cached stable key)"
           fi
 
       - name: Build APK (signed release if configured)
-        continue-on-error: true
         working-directory: android
         run: |
           if [ "$SIGN_MODE" = "release" ]; then
@@ -152,20 +80,6 @@ jobs:
           echo "----- last 60 lines -----"; tail -n 60 /tmp/gradle-build.log
           grep -E "^e: |error:|FAILED|What went wrong|Execution failed|Unresolved reference" -A3 /tmp/gradle-build.log | head -n 160 | while IFS= read -r line; do echo "::error::BUILD: $line"; done || true
           test -f app/build/outputs/apk/release/app-release.apk -o -f app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Inspect MediaPipe AAR classes (post-build diagnostic)
-        continue-on-error: true
-        run: |
-          for j in $(find ~/.gradle /home/runner/.gradle -iname "*genai*.aar" 2>/dev/null | head -n 3); do
-            echo "::error::DIAG-AAR $j"
-            cd /tmp && rm -rf aarx && mkdir aarx && cd aarx && unzip -o -q "$j" classes.jar 2>/dev/null
-            jar tf classes.jar 2>/dev/null | grep -iE "genai|llm" | head -n 80 | while IFS= read -r c; do echo "::error::DIAG-CLASS $c"; done
-            cd - >/dev/null
-          done
-          find ~/.gradle -iname "*genai*" 2>/dev/null | head -n 20 | while IFS= read -r f; do echo "::error::DIAG-FILE $f"; done
-
-      - name: Gate — APK must exist
-        run: test -f android/app/build/outputs/apk/release/app-release.apk -o -f android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Prepare HashAsis.apk
         run: |
