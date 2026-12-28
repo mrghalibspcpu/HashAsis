@@ -483,14 +483,14 @@ class MainActivity : Activity() {
                 val now = System.currentTimeMillis()
                 val projection = arrayOf(
                     CalendarContract.Events.TITLE,
-                    CalendarContract.Events.BEGIN,
+                    CalendarContract.Events.DTSTART,
                     CalendarContract.Events.EVENT_LOCATION
                 )
                 contentResolver.query(
                     CalendarContract.Events.CONTENT_URI, projection,
-                    "${CalendarContract.Events.BEGIN} >= ?",
+                    "${CalendarContract.Events.DTSTART} >= ?",
                     arrayOf(now.toString()),
-                    "${CalendarContract.Events.BEGIN} ASC"
+                    "${CalendarContract.Events.DTSTART} ASC"
                 )?.use { cursor ->
                     var count = 0
                     while (cursor.moveToNext() && count < 20) {
