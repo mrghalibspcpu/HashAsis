@@ -73,7 +73,9 @@ jobs:
               for _score, size, name in cands:
                   url = f"https://huggingface.co/{repo}/resolve/main/{urllib.parse.quote(name)}"
                   print(f"::notice::DIAG trying {repo} :: {name} ({size} bytes)")
-                  rc = subprocess.call(["curl", "-sSL", "--max-time", "1500", "-o", dest, "-w", "CURL_HTTP:%{http_code} SIZE:%{size_download}\n", url])
+                  out = subprocess.run(["curl", "-sSL", "--max-time", "1500", "-o", dest, "-w", "HTTP:%{http_code} SIZE:%{size_download}", url], capture_output=True, text=True)
+                  print(f"::notice::CURL {name} -> {out.stdout.strip()} rc={out.returncode} err={out.stderr.strip()[:200]}")
+                  rc = out.returncode
                   if rc == 0 and os.path.exists(dest) and os.path.getsize(dest) > 20_000_000:
                       return f"{repo}/{name}"
                   if os.path.exists(dest):

@@ -34,6 +34,7 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import org.json.JSONObject
 import com.google.mediapipe.tasks.genai.LlmInference
+import com.google.mediapipe.tasks.genai.LlmInferenceSession
 import java.net.URLEncoder
 import java.util.Calendar
 import java.util.Locale
@@ -844,11 +845,19 @@ class MainActivity : Activity() {
         fun llmChatAsync(id: Int, prompt: String): Boolean {
             val inf = llm ?: return false
             Thread {
-                val ans = try {
-                    inf.generateResponseAsync(prompt ?: "")
-                        .get(110, java.util.concurrent.TimeUnit.SECONDS) ?: ""
+                var ans = ""
+                try {
+                    val session = LlmInferenceSession.createFromOptions(
+                        inf,
+                        LlmInferenceSession.LlmInferenceSessionOptions.builder().build()
+                    )
+                    val buf = StringBuffer()
+                    session.generateResponseAsync(prompt ?: "", buf)
+                        .get(110, java.util.concurrent.TimeUnit.SECONDS)
+                    ans = buf.toString()
+                    try { session.close() } catch (e: Exception) {}
                 } catch (e: Exception) {
-                    ""
+                    ans = ""
                 }
                 val quoted = JSONObject.quote(ans)
                 runOnUiThread {
@@ -876,12 +885,18 @@ class MainActivity : Activity() {
     private fun initLlm() {
         Thread {
             try {
-                // If assets/model.task is missing/tiny (lite build), stay in offline-brain mode.
-                val size = try {
-                    assets.open("model.task").use { it.available() }
-                } catch (e: Exception) { 0 }
-                if (size > 1024 * 1024) {
-                    val inf = LlmInference.createFromAsset(applicationContext, "model.task")
+                val modelFile = java.io.File(cacheDir, "model.task")
+                if (!modelFile.exists()) {
+                    assets.open("model.task").use { input ->
+                        modelFile.outputStream().use { out -> input.copyTo(out) }
+                    }
+                }
+                if (modelFile.length() > 1024 * 1024) {
+                    val options = LlmInference.LlmInferenceOptions.builder()
+                        .setModelPath(modelFile.absolutePath)
+                        .setMaxTokens(1024)
+                        .build()
+                    val inf = LlmInference.createFromOptions(applicationContext, options)
                     llm = inf
                     llmReady = inf != null
                 }

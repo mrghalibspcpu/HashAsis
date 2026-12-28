@@ -58,5 +58,5 @@ android {
 dependencies {
     // On-device AI (built into the APK, no API key / no internet needed).
     // CPU inference only; model file is fetched in CI into assets/model.task.
-    implementation("com.google.mediapipe:tasks-genai:0.10.14")
+    implementation("com.google.mediapipe:tasks-genai:0.10.20")
 }
