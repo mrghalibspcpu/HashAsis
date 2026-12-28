@@ -36,42 +36,20 @@ jobs:
         working-directory: android
         run: gradle wrapper --gradle-version 8.7 --distribution-type bin
 
-      - name: Probe + download built-in AI model
+      - name: Download built-in AI model (SmolLM2, on-device)
         continue-on-error: true
         run: |
           mkdir -p android/app/src/main/assets
-          python3 - <<'PYEOF2'
-          import os, subprocess, urllib.request, json
-          dest = "android/app/src/main/assets/model.task"
-          CANDS = [
-            "https://storage.googleapis.com/mediapipe-models/llm_inference/gemma2/gpu/latest/gemma2-2b-it-cpu-int4.bin",
-            "https://storage.googleapis.com/mediapipe-models/llm_inference/gemma2/gpu/gemma2-2b-it-cpu-int4.bin",
-            "https://storage.googleapis.com/mediapipe-assets/gemma-2b-it-cpu-int4.bin",
-            "https://storage.googleapis.com/mediapipe-assets/gemma2-2b-it-cpu-int4.bin",
-            "https://huggingface.co/litert-community/SmolLM2-360M-Instruct/resolve/main/SmolLM2_360M_instruct.litertlm",
-            "https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.task",
-          ]
-          for u in CANDS:
-              try:
-                  req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": "HashAsis-CI"})
-                  with urllib.request.urlopen(req, timeout=30) as r:
-                      print(f"::notice::PROBE {r.status} len={r.headers.get('Content-Length')} {u}")
-              except Exception as e:
-                  print(f"::notice::PROBE FAIL {u} :: {e}")
-          found = ""
-          for u in CANDS:
-              out = subprocess.run(["curl", "-sSL", "--max-time", "1200", "-o", dest, "-w", "HTTP:%{http_code} SIZE:%{size_download}", u], capture_output=True, text=True)
-              print(f"::notice::GET {u} -> {out.stdout.strip()} rc={out.returncode}")
-              if out.returncode == 0 and os.path.exists(dest) and os.path.getsize(dest) > 20_000_000:
-                  found = u
-                  break
-              if os.path.exists(dest):
-                  os.remove(dest)
-          if found:
-              print(f"::notice::MODEL_OK {found} ({os.path.getsize(dest)} bytes)")
-          else:
-              print("::warning::MODEL_FAIL all candidates failed")
-          PYEOF2
+          URL="https://huggingface.co/litert-community/SmolLM2-360M-Instruct/resolve/main/SmolLM2_360M_instruct.litertlm"
+          echo "Downloading built-in model from $URL"
+          curl -sSL --max-time 1500 -o android/app/src/main/assets/model.litertlm -w "HTTP:%{http_code} SIZE:%{size_download}\n" "$URL" || true
+          if [ -f android/app/src/main/assets/model.litertlm ]; then
+            SZ=$(stat -c%s android/app/src/main/assets/model.litertlm)
+            echo "::notice::MODEL bytes=$SZ"
+            if [ "$SZ" -lt 20000000 ]; then rm -f android/app/src/main/assets/model.litertlm; echo "::warning::MODEL_TOO_SMALL removed"; fi
+          else
+            echo "::warning::MODEL_FAIL download failed"
+          fi
           ls -lh android/app/src/main/assets/ || true
 
       - name: Sync web UI into APK assets
@@ -123,7 +101,7 @@ jobs:
       - name: Inspect genai AAR fully (diagnostic)
         continue-on-error: true
         run: |
-          for j in $(find ~/.gradle /home/runner/.gradle -iname "*genai*.aar" 2>/dev/null | head -n 4); do
+          for j in $(find ~/.gradle /home/runner/.gradle \( -iname "*litertlm*.aar" -o -iname "*genai*.aar" \) 2>/dev/null | head -n 4); do
             echo "::error::AARFOUND $j"
             unzip -l "$j" 2>/dev/null | head -n 60 | while IFS= read -r l; do echo "::error::ENTRY $l"; done
             cd /tmp && rm -rf ax && mkdir ax && cd ax && unzip -o -q "$j" 2>/dev/null

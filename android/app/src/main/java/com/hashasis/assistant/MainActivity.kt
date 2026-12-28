@@ -33,8 +33,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import org.json.JSONObject
-import com.google.mediapipe.tasks.genai.LlmInference
-import com.google.mediapipe.tasks.genai.LlmInferenceSession
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.SamplerConfig
 import java.net.URLEncoder
 import java.util.Calendar
 import java.util.Locale
@@ -56,7 +60,7 @@ class MainActivity : Activity() {
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
     private var wakeLoop = false
-    @Volatile private var llm: LlmInference? = null
+    @Volatile private var litertEngine: Engine? = null
     @Volatile private var llmReady = false
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -839,23 +843,32 @@ class MainActivity : Activity() {
         /* ---------- Built-in AI bridge (on-device model, no API) ---------- */
 
         @JavascriptInterface
-        fun llmAvailable(): Boolean = llmReady && llm != null
+        fun llmAvailable(): Boolean = llmReady && litertEngine != null
 
         @JavascriptInterface
         fun llmChatAsync(id: Int, prompt: String): Boolean {
-            val inf = llm ?: return false
+            val engine = litertEngine ?: return false
             Thread {
                 var ans = ""
                 try {
-                    val session = LlmInferenceSession.createFromOptions(
-                        inf,
-                        LlmInferenceSession.LlmInferenceSessionOptions.builder().build()
+                    val conversation = engine.createConversation(
+                        ConversationConfig(
+                            systemInstruction = Message.createSystemMessage(
+                                "You are HashAsis, a friendly Jarvis assistant on the user's phone. " +
+                                    "Reply shortly and clearly. Use the user's language: English or Roman Urdu. No markdown."
+                            ),
+                            samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.8)
+                        )
                     )
-                    val buf = StringBuffer()
-                    session.generateResponseAsync(prompt ?: "", buf)
-                        .get(110, java.util.concurrent.TimeUnit.SECONDS)
-                    ans = buf.toString()
-                    try { session.close() } catch (e: Exception) {}
+                    var acc = ""
+                    kotlinx.coroutines.runBlocking {
+                        conversation.sendMessageAsync(Message.user(prompt ?: "")).collect { partial ->
+                            val t = extractMessageText(partial)
+                            acc = if (t.startsWith(acc)) t else acc + t
+                        }
+                    }
+                    ans = acc.trim()
+                    try { conversation.close() } catch (e: Exception) {}
                 } catch (e: Exception) {
                     ans = ""
                 }
@@ -885,26 +898,52 @@ class MainActivity : Activity() {
     private fun initLlm() {
         Thread {
             try {
-                val modelFile = java.io.File(cacheDir, "model.task")
+                val modelFile = java.io.File(cacheDir, "model.litertlm")
                 if (!modelFile.exists()) {
-                    assets.open("model.task").use { input ->
+                    assets.open("model.litertlm").use { input ->
                         modelFile.outputStream().use { out -> input.copyTo(out) }
                     }
                 }
                 if (modelFile.length() > 1024 * 1024) {
-                    val options = LlmInference.LlmInferenceOptions.builder()
-                        .setModelPath(modelFile.absolutePath)
-                        .setMaxTokens(1024)
-                        .build()
-                    val inf = LlmInference.createFromOptions(applicationContext, options)
-                    llm = inf
-                    llmReady = inf != null
+                    val engine = Engine(
+                        EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.CPU())
+                    )
+                    engine.initialize()
+                    litertEngine = engine
+                    llmReady = true
                 }
             } catch (e: Exception) {
-                llm = null
+                litertEngine = null
                 llmReady = false
             }
         }.start()
+    }
+
+    /** Reflectively pull plain text out of a LiteRT-LM Message (shape-tolerant). */
+    private fun extractMessageText(msg: Any): String {
+        try {
+            val content = msg.javaClass.getMethod("getContent").invoke(msg)
+            if (content is String) return content
+            if (content is Iterable<*>) {
+                val sb = StringBuilder()
+                for (item in content) {
+                    if (item == null) continue
+                    val t = try {
+                        item.javaClass.getMethod("getText").invoke(item)?.toString()
+                    } catch (e: Exception) { null }
+                    sb.append(t ?: item.toString())
+                }
+                return sb.toString()
+            }
+            if (content != null) {
+                val t = try {
+                    content.javaClass.getMethod("getText").invoke(content)?.toString()
+                } catch (e: Exception) { null }
+                if (!t.isNullOrBlank()) return t
+                return content.toString()
+            }
+        } catch (e: Exception) {}
+        return msg.toString()
     }
 
     @Suppress("DEPRECATION")
