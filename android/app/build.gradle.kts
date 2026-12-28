@@ -11,12 +11,26 @@ android {
         applicationId = "com.hashasis.assistant"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.1.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            val storePath = System.getenv("HASHASIS_STORE_FILE")
+            if (!storePath.isNullOrBlank() && file(storePath).exists()) {
+                storeFile = file(storePath)
+                storeType = "PKCS12"
+                storePassword = System.getenv("HASHASIS_STORE_PASSWORD")
+                keyAlias = System.getenv("HASHASIS_KEY_ALIAS") ?: "hashasis"
+                keyPassword = System.getenv("HASHASIS_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

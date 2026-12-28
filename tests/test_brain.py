@@ -51,3 +51,23 @@ def test_registry_masks_secrets(tmp_path, monkeypatch):
     from hashassis.connectors.gmail import send_email
     res = send_email("", "", "a@b.com", "s", "b")
     assert res["ok"] is False and res.get("dryrun") is True
+
+def test_agent_intents_110():
+    r = b.think("screen parho")
+    assert r["action"]["type"] == "screen_read"
+    r = b.think("mere WhatsApp messages parho")
+    assert r["action"]["type"] == "read_whatsapp"
+    r = b.think("video ko like karo")
+    assert r["action"]["type"] == "yt_like"
+    r = b.think("comments parho")
+    assert r["action"]["type"] == "yt_comments"
+    r = b.think("comment karo: nice video")
+    assert r["action"]["type"] == "yt_comment" and r["action"].get("sensitive")
+    r = b.think("back jao")
+    assert r["action"] == {"type": "global_action", "action": "back"}
+    r = b.think("open TikTok")
+    assert r["action"]["type"] == "open_named_app"
+    r = b.think("weather in Lahore")
+    assert r["intent"] == "weather" and r["text"]  # live fetch or graceful message
+    r = b.think("convert 100 USD to PKR")
+    assert r["intent"] == "currency" and r["text"]

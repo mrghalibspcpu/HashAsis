@@ -10,7 +10,7 @@ const LS_SETTINGS="hashasis_settings_v1", LS_EVENTS="hashasis_events_v1", LS_NOT
 const SERVER_MODE = location.protocol.startsWith("http");
 
 /* ---------------- state ---------------- */
-const settings = Object.assign({name:"",honor:"sir",lang:"en-GB",voice:true,wake:false},
+const settings = Object.assign({name:"",honor:"sir",lang:"en-GB",voice:true,wake:false,city:"Islamabad"},
   JSON.parse(localStorage.getItem(LS_SETTINGS)||"{}"));
 const saveSettings=()=>localStorage.setItem(LS_SETTINGS,JSON.stringify(settings));
 const events=JSON.parse(localStorage.getItem(LS_EVENTS)||"[]");
@@ -368,6 +368,85 @@ function thinkLocal(rawInput){
       {type:"gmail_compose",to:realTo,subject:subj,body,url:gmailLink(realTo,subj,body),sensitive:true},"gmail");
   }
 
+  /* --- 1.1.0 Agent: screen, WhatsApp reading, YouTube tasks, live info (no API key needed) --- */
+  m=t.match(/mera naam\s+([a-z][a-z]*)\s+hai/)||t.match(/my name is\s+([a-z][a-z]*)/);
+  if(m){ settings.name=titleCase(m[1].trim()); saveSettings(); renderGreeting();
+    return reply(`Samajh gaya${hon()}. Aaj se tumhara naam ${settings.name} save kar liya — main isi naam se bulaunga.`); }
+
+  if(/(screen|page|window).*(parho|read|batao|samjhao)|screen par kya hai|what is on (the )?screen/.test(t))
+    return reply(`Screen parh raha hoon${hon()}…`,{type:"screen_read"},"screen_read");
+
+  if(/mere whatsapp|whatsapp messages|whatsapp parho|whatsapp notifications|kya messages aye/.test(t) && !/chat parho/.test(t))
+    return reply(`WhatsApp ki notifications check kar raha hoon${hon()}…`,{type:"read_whatsapp"},"read_whatsapp");
+  m=t.match(/([a-z][a-z ]*?)\s+(?:ka|ke)\s+chat\s+parho/)||t.match(/read\s+(?:whatsapp\s+)?chat\s+with\s+([a-z][a-z ]*)/);
+  if(m&&/chat/.test(t)){
+    const nm=m[1].trim();
+    if(nm.length>1&&nm.length<30)return reply(`${titleCase(nm)} ka chat parh raha hoon${hon()}…`,{type:"wa_read_chat",contact_name:nm,phone:""},"wa_read_chat");
+  }
+
+  if(/^(back jao|wapas jao|go back|peeche jao)$/.test(t))
+    return reply("Back ja raha hoon…",{type:"global_action",action:"back"},"back");
+  if(/^(home jao|home par jao|go home)$/.test(t))
+    return reply("Home ja raha hoon…",{type:"global_action",action:"home"},"home");
+  if(/scroll karo|neechay scroll|screen scroll|scroll down/.test(t))
+    return reply("Scroll kar raha hoon…",{type:"scroll_action"},"scroll");
+  m=t.match(/(.+?)\s+par\s+(?:click|tap)\s+karo/)||t.match(/(?:click|tap)(?:\s+on)?\s+(.+)/);
+  if(m&&m[1]&&m[1].trim().length>=2&&m[1].trim().length<40&&!/calculator/.test(t))
+    return reply(`"${m[1].trim()}" par tap kar raha hoon${hon()}…`,{type:"tap_text",text:m[1].trim()},"tap_text");
+
+  m=t.match(/comment\s+(?:karo|kar do|likho|post karo)[: ]*(.+)/);
+  if(m){
+    const ctext=m[1].trim();
+    return reply(`Comment post karoon: “${ctext}”? Confirm karo to YouTube par laga dunga${hon()}.`,{type:"yt_comment",query:"trending",text:ctext,sensitive:true},"yt_comment");
+  }
+  if(/like karo|like kar do|video ko like/.test(t)||(/like/.test(t)&&/youtube|video/.test(t))){
+    const q=t.replace(/\b(like|karo|kar do|video|youtube|this|the|please|ko)\b/g," ").replace(/\s+/g," ").trim();
+    return reply(`Video like kar raha hoon${hon()}…`,{type:"yt_like",query:q||"trending"},"yt_like");
+  }
+  if(/(comments|comment).*(parho|read|batao|analysis|analyse)|video ke comments/.test(t)){
+    const q=t.replace(/\b(comments|comment|parho|read|batao|analysis|analyse|video|ke|youtube)\b/g," ").replace(/\s+/g," ").trim();
+    return reply(`Comments parh kar analysis kar raha hoon${hon()}…`,{type:"yt_comments",query:q||"trending"},"yt_comments");
+  }
+
+  if(/weather|mausam|barish hogi|temperature|kitni garmi|kitni sardi/.test(t)){
+    const wm=t.match(/(?:in|for)\s+([a-z ]+)$/);
+    const city=wm?titleCase(wm[1].trim()):(settings.city||"Islamabad");
+    return reply(`${city} ka mausam check kar raha hoon${hon()}…`,{type:"weather",city},"weather");
+  }
+  m=t.match(/(?:convert\s+)?([\d,.]+)\s*([a-z]{3})\s+(?:to|in)\s+([a-z]{3})/);
+  if(m)return reply(`Live rate se convert kar raha hoon${hon()}…`,{type:"currency",amount:m[1].replace(/,/g,""),from:m[2].toUpperCase(),to:m[3].toUpperCase()},"currency");
+  m=t.match(/([\d,.]+)\s+(dollar|dollars|euro|euros|pound|pounds|dirham|dirhams)\b.*(?:kitne|rupay|pkr|rupees)/);
+  if(m){
+    const cmap={dollar:"USD",dollars:"USD",euro:"EUR",euros:"EUR",pound:"GBP",pounds:"GBP",dirham:"AED",dirhams:"AED"};
+    return reply(`Live rate se convert kar raha hoon${hon()}…`,{type:"currency",amount:m[1].replace(/,/g,""),from:cmap[m[2]],to:"PKR"},"currency");
+  }
+  const coinMap={bitcoin:["bitcoin","Bitcoin"],btc:["bitcoin","Bitcoin"],ethereum:["ethereum","Ethereum"],eth:["ethereum","Ethereum"],solana:["solana","Solana"]};
+  m=t.match(/\b(bitcoin|btc|ethereum|eth|solana)\b/);
+  if(m&&/(price|rate|qimat|kitna|value)/.test(t)){const cn=coinMap[m[1]];return reply(`${cn[1]} ki live price check kar raha hoon${hon()}…`,{type:"crypto",coinId:cn[0],coinName:cn[1]},"crypto");}
+
+  m=t.match(/([\d.]+)\s*(km|kilometres?|kilometers?|miles?|kg|kilograms?|pounds?|lbs?|lb|celsius|fahrenheit|meters?|metres?|feet|foot|inches|inch|cm|centimetres?|centimeters?|litres?|liters?|gallons?|gallon)\b/);
+  if(m&&/(convert|kitne|to|mein|badlo)/.test(t)){
+    const num=parseFloat(m[1]),u=m[2];
+    const conv={km:[num*0.621371,"miles"],kilometre:[num*0.621371,"miles"],kilometres:[num*0.621371,"miles"],kilometer:[num*0.621371,"miles"],kilometers:[num*0.621371,"miles"],miles:[num*1.60934,"km"],mile:[num*1.60934,"km"],kg:[num*2.20462,"pounds"],kilogram:[num*2.20462,"pounds"],kilograms:[num*2.20462,"pounds"],pounds:[num*0.453592,"kg"],pound:[num*0.453592,"kg"],lbs:[num*0.453592,"kg"],lb:[num*0.453592,"kg"],celsius:[num*9/5+32,"°F"],fahrenheit:[(num-32)*5/9,"°C"],meters:[num*3.28084,"feet"],metres:[num*3.28084,"feet"],meter:[num*3.28084,"feet"],metre:[num*3.28084,"feet"],feet:[num*0.3048,"meters"],foot:[num*0.3048,"meters"],inches:[num*2.54,"cm"],inch:[num*2.54,"cm"],cm:[num*0.393701,"inches"],centimetres:[num*0.393701,"inches"],centimetre:[num*0.393701,"inches"],centimeters:[num*0.393701,"inches"],centimeter:[num*0.393701,"inches"],litres:[num*0.264172,"gallons"],liters:[num*0.264172,"gallons"],litre:[num*0.264172,"gallons"],liter:[num*0.264172,"gallons"],gallons:[num*3.78541,"litres"],gallon:[num*3.78541,"litres"]};
+    const c=conv[u];
+    if(c)return reply(`${num} ${u} = ${Math.round(c[0]*100)/100} ${c[1]}${hon()}.`,{type:"none"},"convert");
+  }
+  m=t.match(/(?:born in|paida hu\w*|janm)\s*(?:in\s*)?(\d{4})/)||t.match(/(\d{4})\s+mein paida/);
+  if(m){const age=new Date().getFullYear()-(+m[1]);return reply(`Agar tum ${m[1]} mein paida hue to umar lagbhag ${age} saal hai${hon()} (mahina ke baghair).`,{type:"none"},"age");}
+  m=t.match(/(\d{1,2})\s+(jan[a-z]*|feb[a-z]*|mar[a-z]*|apr[a-z]*|may|jun[a-z]*|jul[a-z]*|aug[a-z]*|sep[a-z]*|oct[a-z]*|nov[a-z]*|dec[a-z]*)\s+(\d{4})\s+se/);
+  if(m){
+    const months={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+    const d0=new Date(+m[3],months[m[2].slice(0,3)],+m[1]);
+    const days=Math.round((Date.now()-d0.getTime())/86400000);
+    return reply(`${m[1]} ${m[2]} ${m[3]} se aaj tak ${days} din guzre hain${hon()}.`,{type:"none"},"datediff");
+  }
+  m=t.match(/capital of\s+(.+)/)||t.match(/(.+?)\s+(?:ki rajdhani|ka capital|ki capital)\s*(?:kya hai|hai)?$/);
+  if(m){
+    const CAPITALS={pakistan:"Islamabad",india:"New Delhi",china:"Beijing",japan:"Tokyo","south korea":"Seoul",korea:"Seoul",america:"Washington DC",usa:"Washington DC",england:"London",britain:"London","united kingdom":"London",france:"Paris",germany:"Berlin",italy:"Rome",spain:"Madrid",canada:"Ottawa",australia:"Canberra",turkey:"Ankara",iran:"Tehran",afghanistan:"Kabul",bangladesh:"Dhaka","sri lanka":"Colombo",nepal:"Kathmandu",malaysia:"Kuala Lumpur",indonesia:"Jakarta",thailand:"Bangkok",vietnam:"Hanoi",philippines:"Manila",egypt:"Cairo",nigeria:"Abuja","south africa":"Pretoria",brazil:"Brasilia",argentina:"Buenos Aires",mexico:"Mexico City",russia:"Moscow",ukraine:"Kyiv",poland:"Warsaw",netherlands:"Amsterdam",sweden:"Stockholm",norway:"Oslo",denmark:"Copenhagen",finland:"Helsinki",greece:"Athens",portugal:"Lisbon",ireland:"Dublin",iceland:"Reykjavik",qatar:"Doha","saudi arabia":"Riyadh",uae:"Abu Dhabi",emirates:"Abu Dhabi",oman:"Muscat",kuwait:"Kuwait City",iraq:"Baghdad",jordan:"Amman",lebanon:"Beirut",israel:"Jerusalem",newzealand:"Wellington","new zealand":"Wellington"};
+    const key=m[1].trim().toLowerCase();const cap=CAPITALS[key];
+    if(cap)return reply(`${titleCase(key)} ka capital ${cap} hai${hon()}.`,{type:"none"},"capital");
+  }
+
   /* YouTube (real in-app playback) */
   if(/youtube|play video/.test(t)||/^\s*play\s+/.test(t)){
     let q=t.replace(/\b(play|on youtube|youtube|video)\b/g," ").replace(/\s+songs?\b/g," ").replace(/\s+/g," ").trim()||"music";
@@ -388,6 +467,9 @@ function thinkLocal(rawInput){
       return reply(`Opening ${app}${hon()}.`,{type:"open_app",app,package:APPS[app]},"open_app");
     if(app==="calculator"&&/calculator/.test(t)&&!hasNum){showPanel("calcPanel");return reply(`Calculator open hai${hon()}. Kuch poochho ya keypad use karo.`);}
   }
+  m=t.match(/^(?:open|launch|start|kholo)\s+(.+)$/)||t.match(/^(.+?)\s+(?:kholo|khol do)$/);
+  if(m&&m[1]&&!/calculator|briefing|whatsapp|youtube|gmail|torch/.test(m[1])&&!/\.|\d/.test(m[1]))
+    return reply(`"${titleCase(m[1].trim())}" khol raha hoon${hon()}…`,{type:"open_named_app",app:m[1].trim()},"open_named_app");
   m=t.match(/\b(?:open|visit|go to)\s+([a-z0-9-]+\.[a-z]{2,})/);
   if(m)return reply(`Opening that for you${hon()}.`,{type:"open_url",url:"https://"+m[1]},"open_url");
   m=t.match(/(?:directions to|navigate to|take me to|where is|kahan hai)\s+(.+)/);
@@ -479,6 +561,23 @@ async function think(raw){
 /* ---------------- execute actions (real work) ---------------- */
 function openExternal(url){ if(bridge&&bridge.openUrl){ if(bridge.openUrl(url))return; } window.open(url,"_blank"); }
 function followUp(text){ addMsg("bot",text); if(settings.voice)speak(text); }
+
+/* ---------------- agent job helpers (1.1.0) ---------------- */
+const WEATHER_CODES={0:"dhup nikli hui saaf",1:"zyada tar saaf",2:"halke badal",3:"badal chaye hue hain",45:"dhund hai",48:"dhund hai",51:"halki boondabandi",53:"boondabandi",55:"tez boondabandi",61:"halki barish",63:"barish ho rahi hai",65:"tez barish",71:"halki barf",73:"barf gir rahi hai",75:"tez barf",80:"halki musladhar barish",81:"musladhar barish",82:"tez musladhar barish",95:"garaj chamak ke saath barish",96:"garaj chamak",99:"garaj chamak"};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitForJob(timeoutMs=18000){
+  const start=Date.now();
+  while(Date.now()-start<timeoutMs){
+    await sleep(700);
+    try{
+      const raw=bridge&&bridge.jobResult?bridge.jobResult():"{}";
+      const j=JSON.parse(raw||"{}");
+      if(j&&j.at&&j.at>=start-2500)return j;
+    }catch(e){}
+  }
+  return {status:"failed",detail:"Timeout — app ki screen par wo cheez nahi mili. Ho sakta hai app ka design badal gaya ho, ya accessibility ON nahi hai."};
+}
+
 async function executeAction(a){
   if(!a||!a.type||a.type==="none")return;
   if(a.sensitive&&!a.confirmed){ pendingAction=a; return; } /* wait for Confirm button / voice "yes" */
@@ -591,6 +690,133 @@ async function executeAction(a){
           $("ytHint").querySelector("b").textContent=q;
           card.scrollIntoView({behavior:"smooth",block:"nearest"});}
         break;}
+      case "read_whatsapp": {
+        if(bridge&&bridge.getNotifications){
+          try{
+            const arr=JSON.parse(bridge.getNotifications("com.whatsapp")||"[]");
+            if(arr.length){
+              const lines=arr.slice(-5).reverse().map(n=>`${n.title||"WhatsApp"}: ${n.text||""}`.trim());
+              followUp(`WhatsApp ki haaliya notifications${hon()}:\n`+lines.join("\n"));break;
+            }
+          }catch(e){}
+          if(bridge.notifAccessEnabled&&!bridge.notifAccessEnabled()){
+            followUp(`WhatsApp messages parhne ke liye Notification Access ON karna hoga${hon()}. Settings khol raha hoon — HashAsis ko allow kar do. (Sirf aane wale messages ki notification text save hoti hai.)`);
+            if(bridge.openNotificationAccess)bridge.openNotificationAccess();
+            break;
+          }
+          followUp(`Abhi save shuda WhatsApp notification nahi${hon()}. Naya message aye ga to yahan parh sakoge. Kis shakhs ka chat parhna hai to bolo: "Ahmed ka chat parho".`);
+          break;
+        }
+        followUp(`WhatsApp reading Android app mein chalti hai${hon()} (notification access).`);
+        break; }
+      case "wa_read_chat": {
+        if(bridge&&bridge.waReadChat){
+          bridge.waReadChat(a.contact_name||"",a.phone||"");
+          toast("💬 Chat parh raha hoon…");
+          const res=await waitForJob(18000);
+          if(res.status==="ok"){
+            const msgs=String(res.detail||"").split("||").map(x=>x.trim()).filter(Boolean);
+            const last=msgs.slice(-10).join(" ");
+            followUp(last?`Chat mein ye nazar aya${hon()}: ${last.slice(0,700)}`:`Chat khula hai${hon()}, lekin messages ka text nahi mila.`);
+          }else followUp(`Chat nahi parh saka${hon()}: ${res.detail||""} Pehle Accessibility ON karo (Voice tab → Agent Control).`);
+          break;
+        }
+        followUp(`Chat parhna Android app + Accessibility se hota hai${hon()}.`);break; }
+      case "screen_read": {
+        if(bridge&&bridge.screenRead){
+          bridge.screenRead();
+          const res=await waitForJob(12000);
+          if(res.status==="ok"){
+            const items=String(res.detail||"").split("||").map(x=>x.trim()).filter(Boolean).slice(0,12);
+            followUp(items.length?`Screen par ye nazar aa raha hai${hon()}:\n${items.join("\n")}`:`Screen parh li${hon()}, lekin text nahi mila.`);
+          }else followUp(`Screen nahi parh saka${hon()}: ${res.detail||""} Accessibility ON karo (Voice → Agent Control).`);
+          break;
+        }
+        followUp(`Screen reading Android app mein chalti hai${hon()} — Accessibility ON karke "screen parho" bolo.`);break; }
+      case "tap_text": {
+        if(bridge&&bridge.tapText&&bridge.tapText(a.text||""))toast("👆 Tap kar raha hoon: "+a.text);
+        else followUp(`Tap nahi ho saka${hon()} — Accessibility ON karo (Voice → Agent).`);
+        break; }
+      case "scroll_action": {
+        if(bridge&&bridge.doScroll&&bridge.doScroll())toast("⇅ Scroll kar raha hoon");
+        else followUp(`Scroll nahi ho saka${hon()} — Accessibility ON karo (Voice → Agent).`);
+        break; }
+      case "global_action": {
+        if(bridge&&bridge.globalAction){ if(!bridge.globalAction(a.action||"back"))followUp(`Ye action nahi ho saka${hon()} — Accessibility ON karo (Voice → Agent).`); }
+        else followUp(`Ye Android app se hota hai${hon()}.`);
+        break; }
+      case "yt_like": {
+        if(bridge&&bridge.ytTask){
+          bridge.ytTask("like",a.query||"trending","");
+          toast("👍 Like kar raha hoon…");
+          const res=await waitForJob(24000);
+          followUp(res.status==="ok"?`Like kar diya${hon()} 👍 (YouTube app mein pehli mili hui video par)`:`Like nahi ho saka${hon()}: ${res.detail||""}`);
+          break;
+        }
+        followUp(`YouTube like Android app (agent) se hota hai${hon()}.`);break; }
+      case "yt_comments": {
+        if(bridge&&bridge.ytTask){
+          bridge.ytTask("comments",a.query||"trending","");
+          toast("💬 Comments parh raha hoon…");
+          const res=await waitForJob(28000);
+          if(res.status==="ok"){
+            const arr=String(res.detail||"").split("||").map(x=>x.trim()).filter(x=>x.length>3).slice(0,20);
+            const posW=["good","great","nice","love","amazing","best","awesome","excellent","pasand","zabardast","behtareen","maza","thank"];
+            const negW=["bad","hate","boring","bakwas","ganda","worst","fake","dislike"];
+            let pos=0,neg=0;
+            arr.forEach(c=>{const lc=c.toLowerCase();if(posW.some(w=>lc.includes(w)))pos++;if(negW.some(w=>lc.includes(w)))neg++;});
+            const pct=Math.round(pos/Math.max(1,pos+neg)*100);
+            const analysis=`Video analysis${hon()}:\n• ${arr.length} comments screen se mile\n• ${pct}% positive ishara (positive alfaaz gin kar andaza)\nKuch comments:\n`+arr.slice(0,6).map((c,i)=>`${i+1}. ${c.slice(0,140)}`).join("\n");
+            addMsg("bot",analysis);
+            speak(`Analysis${hon()}: ${arr.length} comments mile, lagbhag ${pct} percent positive. Details screen par likh di hain.`);
+          }else followUp(`Comments nahi parh saka${hon()}: ${res.detail||""}`);
+          break;
+        }
+        followUp(`Comments parhna Android app (agent) se hota hai${hon()}.`);break; }
+      case "yt_comment": {
+        if(bridge&&bridge.ytTask){
+          bridge.ytTask("comment",a.query||"trending",a.text||"");
+          toast("💬 Comment likh raha hoon…");
+          const res=await waitForJob(28000);
+          followUp(res.status==="ok"?`Comment post kar diya${hon()} ✅`:`Comment post nahi ho saka${hon()}: ${res.detail||""} YouTube ka design badla ho sakta hai — app khol kar dobara try karo.`);
+          break;
+        }
+        followUp(`Comment post Android app (agent) se hota hai${hon()}.`);break; }
+      case "open_named_app": {
+        if(bridge&&bridge.openNamedApp){
+          const opened=bridge.openNamedApp(a.app||"");
+          if(opened)followUp(`Khol diya${hon()}: ${opened} 📱`);
+          else followUp(`"${a.app}" nahi mila${hon()}. Connect tab → Connected Apps mein dhoondh kar pehle Connect karo, phir awaz se khulega.`);
+          break;
+        }
+        followUp(`Ye app Android app se khulegi${hon()} — Connect tab mein Connected Apps se connect karo.`);break; }
+      case "weather": {
+        try{
+          const geo=await (await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(a.city||settings.city||"Islamabad")+"&count=1&language=en&format=json")).json();
+          const pl=geo.results&&geo.results[0];
+          if(!pl)throw new Error("city nahi mili");
+          const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pl.latitude}&longitude=${pl.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`)).json();
+          const c=w.current||{};
+          followUp(`${pl.name} mein abhi ${Math.round(c.temperature_2m)}°C hai${hon()} — ${WEATHER_CODES[c.weather_code]||"saaf"}. Nami ${c.relative_humidity_2m}%, hawa ${Math.round(c.wind_speed_10m)} km/h.`);
+        }catch(e){ followUp(`Mausam abhi nahi mil saka${hon()} — internet check karo. (City: ${a.city||settings.city||"Islamabad"} — Settings mein badal sakte ho.)`); }
+        break; }
+      case "currency": {
+        try{
+          const r=await (await fetch("https://open.er-api.com/v6/latest/"+encodeURIComponent(a.from))).json();
+          const rate=r.rates&&r.rates[a.to];
+          if(!rate)throw new Error("rate nahi mili");
+          const val=(+a.amount)*rate;
+          followUp(`${a.amount} ${a.from} = ${val.toLocaleString(undefined,{maximumFractionDigits:2})} ${a.to}${hon()}. (Live rate)`);
+        }catch(e){ followUp(`Currency rate abhi nahi mil saka${hon()} — internet check karo.`); }
+        break; }
+      case "crypto": {
+        try{
+          const r=await (await fetch("https://api.coingecko.com/api/v3/simple/price?ids="+encodeURIComponent(a.coinId)+"&vs_currencies=usd,pkr")).json();
+          const v=r[a.coinId];
+          if(!v)throw new Error("price nahi mili");
+          followUp(`${a.coinName} ki price: $${Number(v.usd).toLocaleString(undefined,{maximumFractionDigits:2})} — PKR ${Number(v.pkr).toLocaleString(undefined,{maximumFractionDigits:0})}${hon()}.`);
+        }catch(e){ followUp(`${a.coinName} ki price abhi nahi mil saka${hon()} — internet check karo.`); }
+        break; }
       case "open_app": {
         if(bridge&&bridge.openApp&&bridge.openApp(a.package||"",a.app||""))break;
         const urls={whatsapp:"https://wa.me/",youtube:"https://www.youtube.com",gmail:"https://mail.google.com",
@@ -764,7 +990,7 @@ function renderGreeting(){
   $("greetDate").textContent=n.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · "+spokenTime(n);
   $("briefBtn").onclick=()=>handleUserText("briefing");
   const chips=[["🧮","Calculate 45 times 12"],["💬","WhatsApp Ahmed saying I am on my way"],["▶️","Play lo-fi music"],
-    ["📞","Call mother"],["🔦","Turn on the torch"],["📅","Add meeting tomorrow at 3 PM"],["📧","Check my inbox"],
+    ["📞","Call mother"],["🌤️","Weather in Islamabad"],["📱","Screen parho"],["💬","Mere WhatsApp messages parho"],["🔦","Turn on the torch"],["📅","Add meeting tomorrow at 3 PM"],["📧","Check my inbox"],
     ["✈️","Telegram message: Salam dost"],["🎙","Voice chat"],["❓","What can you do?"]];
   const wrap=$("chips");wrap.innerHTML="";
   chips.forEach(([ic,label])=>{
@@ -945,9 +1171,59 @@ function renderConnectors(){
   });
 }
 
+
+/* ---------------- connected apps (1.1.0) ---------------- */
+const LS_CONNAPPS="hashasis_connected_apps_v1";
+let connectedApps=new Set(JSON.parse(localStorage.getItem(LS_CONNAPPS)||'["com.whatsapp","com.google.android.youtube","com.google.android.gm","com.android.chrome","com.spotify.music","org.telegram.messenger","com.instagram.android"]'));
+const saveConnectedApps=()=>localStorage.setItem(LS_CONNAPPS,JSON.stringify([...connectedApps]));
+let knownApps=[], appsQuery="";
+function renderConnectedApps(){
+  const list=$("appsList"),badge=$("appsBadge");
+  if(!list)return;
+  if(badge)badge.textContent=`${connectedApps.size} connected`;
+  if(!(bridge&&bridge.getInstalledApps)){
+    list.innerHTML="<p class='hint'>Connected Apps Android app mein chalta hai — wahan phone ki saari installed apps ayengi, connect karo, phir awaz se kholo.</p>";
+    return;
+  }
+  if(!knownApps.length){list.innerHTML="<p class='hint'>Upar wala button dabao — phone ki installed apps load hongi.</p>";return;}
+  const q=appsQuery.toLowerCase();
+  const rows=knownApps.filter(a=>!q||a.name.toLowerCase().includes(q)||a.pkg.toLowerCase().includes(q));
+  list.innerHTML="";
+  if(!rows.length){list.innerHTML="<p class='hint'>Koi app match nahi hui.</p>";return;}
+  rows.slice(0,150).forEach(app=>{
+    const row=document.createElement("div");row.className="app-row";
+    const cs=(app.name.charCodeAt(0)||63);
+    const tile=document.createElement("div");tile.className="app-tile";
+    tile.style.background=`linear-gradient(135deg, hsl(${cs*47%360},75%,72%), hsl(${(cs*47+60)%360},75%,55%))`;
+    tile.textContent=(app.name[0]||"?").toUpperCase();
+    const meta=document.createElement("div");meta.className="app-meta";
+    meta.innerHTML="<b></b><span></span>";
+    meta.querySelector("b").textContent=app.name;
+    meta.querySelector("span").textContent=app.pkg;
+    const on=connectedApps.has(app.pkg);
+    const btn=document.createElement("button");btn.type="button";btn.className="app-toggle"+(on?" on":"");
+    btn.textContent=on?"● Connected":"+ Connect";
+    btn.onclick=()=>{ if(connectedApps.has(app.pkg))connectedApps.delete(app.pkg);
+      else{connectedApps.add(app.pkg);toast("✅ "+app.name+" connect — ab bolo: Open "+app.name);} 
+      saveConnectedApps();renderConnectedApps(); };
+    row.append(tile,meta,btn);list.appendChild(row);
+  });
+}
+function refreshInstalledApps(){
+  if(!(bridge&&bridge.getInstalledApps)){toast("📱 Connected Apps APK mein milta hai");return;}
+  try{knownApps=JSON.parse(bridge.getInstalledApps()||"[]");}catch(e){knownApps=[];}
+  renderConnectedApps();
+  toast(`📱 ${knownApps.length} apps mili — jinhe awaz se kholna hai unhein Connect karo`);
+}
+if($("refreshAppsBtn"))$("refreshAppsBtn").onclick=refreshInstalledApps;
+if($("appsSearch"))$("appsSearch").oninput=e=>{appsQuery=e.target.value;renderConnectedApps();};
+if($("agentEnableBtn"))$("agentEnableBtn").onclick=()=>{ if(bridge&&bridge.openAccessibility)bridge.openAccessibility(); else toast("APK mein Settings → Accessibility → HashAsis Agent ON karo"); };
+document.querySelectorAll("[data-agent]").forEach(b=>b.onclick=()=>handleUserText(b.dataset.agent));
+
 /* ---------------- settings UI ---------------- */
 function bindSettings(){
   if($("setName"))$("setName").value=settings.name;
+  if($("setCity"))$("setCity").value=settings.city||"Islamabad";
   if($("setHonor"))$("setHonor").value=settings.honor||"";
   if($("setVoice"))$("setVoice").checked=settings.voice;
   if($("setWake"))$("setWake").checked=settings.wake;
@@ -955,6 +1231,7 @@ function bindSettings(){
   const vt=$("voiceToggle");if(vt){vt.textContent=settings.voice?"On":"Off";vt.classList.toggle("on",settings.voice);vt.setAttribute("aria-pressed",settings.voice?"true":"false");}
   $("saveSettings").onclick=()=>{
     settings.name=$("setName").value.trim();settings.honor=$("setHonor").value;
+    if($("setCity"))settings.city=$("setCity").value.trim()||settings.city||"Islamabad";
     settings.voice=$("setVoice").checked;saveSettings();
     setWakeMode($("setWake").checked,true);
     toast("✅ Settings save");speak(`Settings save ho gaye${hon()}.`);
@@ -988,9 +1265,10 @@ if($("composer"))$("composer").addEventListener("submit",e=>{e.preventDefault();
 if($("ytClose"))$("ytClose").onclick=()=>{const f=$("ytFrame");if(f)f.src="";$("ytCard").classList.add("hidden");};
 
 /* ---------------- init ---------------- */
-renderGreeting();renderCalendar();renderConnectors();bindSettings();
+renderGreeting();renderCalendar();renderConnectors();bindSettings();renderConnectedApps();
+if(bridge&&bridge.getInstalledApps)refreshInstalledApps();
 if(bridge&&bridge.listCalendar)refreshDeviceCalendar();
-const welcome=`Assalamu alaikum${hon()}${myName()} — HashAsis 1.0.2 hazir hai. Ab main asal kaam karta hoon: bolo kuch, ya 🎤 dabao. Pehle Connect tab mein AI key laga lo to guftagu bhi kamaal hogi.`;
+const welcome=`Assalamu alaikum${hon()}${myName()} — HashAsis 1.1.0 Agent hazir hai. Bina kisi API ke main khud kaam karta hoon: hisab, mausam, currency, calendar, calls, YouTube, WhatsApp. 🎤 dabao aur bolo — jaise "Mausam kaisa hai", "Screen parho", "Mere WhatsApp messages parho".`;
 addMsg("bot",welcome);
 if(SERVER_MODE&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 if(settings.wake)setWakeMode(true,true);

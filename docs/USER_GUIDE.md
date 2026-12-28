@@ -35,3 +35,11 @@ Agar APK abhi install na ho, browser mein bhi HashAsis chalega (voice ke liye Ch
 3. **Gmail asal email:** myaccount.google.com → Security → 2-Step ON → App passwords → 16-char password banao → Connect tab mein Gmail + wo password save karo (server chal raha ho to). Phir "Check my inbox" asal emails parhega.
 4. **Telegram:** @BotFather se bot banao → token + chat_id save karo → test message jayega.
 5. Bolo: "Play Coke Studio" — video HashAsis player mein chalega. "Torch jalao", "Call mother", "Kya time hai" — sab asal mein hoga (permissions Settings se dedo).
+
+## v1.1.0 Agent — naye tareeqe
+- **Update:** Puraana v1.0.x uninstall karke v1.1.0 lagao (signing key pehli dafa badli hai). Uske baad har naya version purane par update hoga. Permanent pakka karne ke liye repo Settings → Secrets mein `_SIGNING_SECRETS_DO_NOT_COMMIT.txt` wali 4 values laga kar file delete kar do.
+- **Screen parho:** Voice tab → Agent Control → Accessibility ON karo. Phir bolo "Screen parho", "Back jao", "Home jao", "Scroll karo", "WhatsApp par tap karo" (jis cheez ka naam screen par likha ho).
+- **WhatsApp parho:** Connect → WhatsApp Reading → Notification Access ON karo. Phir "Mere WhatsApp messages parho".
+- **YouTube agent:** "Video like karo", "Comments parho" (analysis milega), "Comment karo: zabardast video".
+- **Baghair API live jawab:** "Mausam kaisa hai Lahore mein?", "100 dollar kitne rupay?", "Bitcoin ki price?", "5 km kitne miles?", "Japan ka capital?", "Main 2005 mein paida hua, umar kitni?"
+- **Connected Apps:** Connect tab → Connected Apps → Refresh → jis app ko awaz se kholna hai us par Connect.

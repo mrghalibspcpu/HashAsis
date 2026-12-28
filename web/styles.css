@@ -196,3 +196,15 @@ main{max-width:920px;margin:0 auto;padding:14px 16px calc(var(--nav-h) + 26px)}
   .greet-card{flex-direction:column;align-items:flex-start}
   .setting-card{flex-wrap:wrap}
 }
+
+/* Agent card + connected apps (1.1.0) */
+.agent-card{flex-direction:column;align-items:flex-start}
+.agent-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.apps-list{display:flex;flex-direction:column;gap:8px;margin-top:13px;max-height:420px;overflow-y:auto;padding-right:2px}
+.app-row{display:flex;align-items:center;gap:11px;background:#04101f;border:1px solid var(--line);border-radius:13px;padding:10px 12px}
+.app-tile{width:40px;height:40px;border-radius:11px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#03263d;background:linear-gradient(135deg,var(--cyan2),#0d84c6)}
+.app-meta{flex:1;min-width:0}
+.app-meta b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-meta span{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-toggle{flex:0 0 auto;background:#0a1c36;border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:8px 13px;font-size:12px;font-weight:800;cursor:pointer}
+.app-toggle.on{background:rgba(61,220,151,.16);border-color:var(--ok);color:var(--ok)}

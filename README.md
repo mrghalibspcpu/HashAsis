@@ -11,6 +11,13 @@ tools & connectors — re-imagined as a native Android app + installable web app
 
 ---
 
+## 🆕 v1.1.0 — Agent Edition (no API needed!)
+- 🤖 **Full mobile agent (Accessibility):** screen parho, back/home/scroll/tap-by-text, WhatsApp chat parho, YouTube like + comments parho/analysis + comment post karo — sab awaz se
+- 💬 **WhatsApp reading:** Notification Access se aane wale messages parho ("mere WhatsApp messages parho")
+- 📱 **Connected Apps:** phone ki saari installed apps Connect tab mein connect karo, phir "Open TikTok/Daraz/…" awaz se kholo
+- 🧠 **Baghair API khud ka brain:** live mausam (Open-Meteo), currency rates, crypto prices, conversions, capitals, age/date hisab, naam yaad rakhna — koi key nahi chahiye. (AI key optional hai extra guftagu ke liye.)
+- 🔄 **Update-over-old:** stable signing — naya APK purane ke upar update hoga (ek dafa v1.0.x uninstall karke v1.1.0 lagao, phir hamesha update)
+
 ## 🆕 v1.0.2 — Real working assistant (not just app-opener!)
 - 💬 **Asli guftagu:** Connectors mein Groq/Gemini/OpenAI free key lagao → har sawal ka jawab, voice chat (sunna→bolna→sunna loop)
 - 💬 **WhatsApp asal send:** Accessibility auto-send (khud type + Send) ya WhatsApp Cloud API connector (server se send)

@@ -71,7 +71,7 @@
       <input id="textInput" type="text" autocomplete="off" enterkeyhint="send" placeholder="Message HashAsis… or tap 🎤 and speak">
       <button class="send-btn" type="submit" aria-label="Send">➤</button>
     </form>
-    <p class="foot">HashAsis 1.0.2 · Local brain works offline · Add an AI key in <a href="#" id="footConnectors">Connectors</a> for real open chat</p>
+    <p class="foot">HashAsis 1.1.0 Agent · No API needed — brain + live info auto · <a href="#" id="footConnectors">Connectors</a> optional</p>
   </section>
 
   <!-- ================= VOICE ================= -->
@@ -103,6 +103,17 @@
           <option value="en-PK">English (Pakistan)</option><option value="ur-PK">اردو (Urdu)</option>
         </select>
       </div>
+      <div class="setting-card agent-card">
+        <div><b>🤖 Mobile Agent Control</b><p>Accessibility ON ho to HashAsis screen parh sakta hai, back/home/scroll/tap kar sakta hai — bilkul agent ki tarah.</p></div>
+        <div class="agent-btns">
+          <button class="chip-btn" data-agent="screen parho" type="button">📖 Screen parho</button>
+          <button class="chip-btn" data-agent="mere WhatsApp messages parho" type="button">💬 WhatsApp parho</button>
+          <button class="chip-btn" data-agent="back jao" type="button">↩ Back</button>
+          <button class="chip-btn" data-agent="home jao" type="button">⌂ Home</button>
+          <button class="chip-btn" data-agent="scroll karo" type="button">⇅ Scroll</button>
+          <button class="chip-btn gold" id="agentEnableBtn" type="button">♿ Agent ON karo</button>
+        </div>
+      </div>
       <div class="setting-card">
         <div><b>🔊 Speak replies</b><p>HashAsis ki awaz on/off.</p></div>
         <button id="voiceToggle" class="toggle-btn on" type="button" aria-pressed="true">On</button>
@@ -118,6 +129,22 @@
       <p>Yahan apni apps/services connect karo — phir HashAsis unhein asal mein use karega, sirf kholega nahi. Keys sirf is device par save hoti hain (server mode mein aapke apne server ki encrypted-by-file store mein).</p>
     </div>
     <div id="connectorList"></div>
+    <div class="connector-card" id="appsCard">
+      <div class="connector-head">
+        <div>
+          <h3>📱 Connected Apps</h3>
+          <p>Phone ki saari installed apps yahan milegi. Jis app ko <b>Connect</b> karo ge, HashAsis usey awaz se khol sakega — maslan “Open TikTok”, “Open Daraz”. Bina connect ke koi app control nahi hoga.</p>
+        </div>
+        <span class="badge" id="appsBadge">APK mein</span>
+      </div>
+      <div class="connector-fields">
+        <label>Apps dhoondo<input id="appsSearch" type="search" placeholder="App ka naam likho… jaise TikTok, Careem, Daraz"></label>
+      </div>
+      <div class="connector-actions">
+        <button id="refreshAppsBtn" class="primary-btn" type="button">⟳ Meri saari apps dikhao</button>
+      </div>
+      <div id="appsList" class="apps-list"><p class="hint">Button dabao — phone ki installed apps aa jayengi. Phir har app par Connect dabao.</p></div>
+    </div>
     <div class="info-card">
       <b>Kaunsa connector pehle lagao?</b>
       <p>1) <b>AI Brain</b> — Gemini/Groq free key (2 minute) → har sawal ka jawab + asli guftagu.<br>
@@ -145,6 +172,7 @@
     <div class="section-head"><h2>⚙ Settings</h2></div>
     <div class="card-form">
       <label>Your name<input id="setName" type="text" placeholder="e.g. Ahmed"></label>
+      <label>Your city (weather ke liye)<input id="setCity" type="text" placeholder="e.g. Islamabad"></label>
       <label>Address me as
         <select id="setHonor"><option value="sir">Sir</option><option value="madam">Madam</option><option value="">No honorific</option></select>
       </label>
@@ -165,7 +193,7 @@
     </div>
     <div class="info-card">
       <b>About</b>
-      <p>HashAsis 1.0.2 — Hash Assistant · Inspired by OpenJarvis · Local-first<br>
+      <p>HashAsis 1.1.0 — Hash Assistant · Inspired by OpenJarvis · Local-first<br>
       Mode: <span id="modeLine">Web</span></p>
     </div>
   </section>

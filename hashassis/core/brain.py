@@ -157,7 +157,7 @@ class Brain:
             if msg:
                 act = whatsapp_action(name, msg)
                 return reply(f"Sending on WhatsApp to {name.title()}, sir.", act, "whatsapp")
-            if "whatsapp" in t:
+            if re.search(r"\b(open|launch|start)\s+whatsapp\b", t) or t.strip() == "whatsapp":
                 return reply("Opening WhatsApp for you, sir.", {"type": "open_app", "app": "whatsapp", "package": APP_PACKAGES.get("whatsapp","")}, "open_whatsapp")
 
         # --- phone call / SMS
@@ -272,6 +272,87 @@ class Brain:
         # --- battery-ish / device (APK fills real values via bridge)
         if "battery" in t:
             return reply("On your phone I can report the exact battery level, sir. In this web preview, check your device indicator.")
+
+
+        # --- 1.1.0 Agent intents (screen / WhatsApp read / YouTube tasks / live info, no API key) ---
+        if re.search(r"(screen|page|window).*(parho|read|batao)", t):
+            return reply("Screen parh raha hoon, sir…", {"type": "screen_read"}, "screen_read")
+        if ("mere whatsapp" in t or "whatsapp messages" in t or "whatsapp parho" in t) and "chat parho" not in t:
+            return reply("WhatsApp ki notifications check kar raha hoon, sir…", {"type": "read_whatsapp"}, "read_whatsapp")
+        _m = re.search(r"([a-z][a-z ]*?)\s+(?:ka|ke)\s+chat\s+parho", t)
+        if _m:
+            return reply(f"{_m.group(1).title()} ka chat parh raha hoon, sir…",
+                         {"type": "wa_read_chat", "contact_name": _m.group(1).strip(), "phone": ""}, "wa_read_chat")
+        if t in ("back jao", "wapas jao", "go back"):
+            return reply("Back ja raha hoon…", {"type": "global_action", "action": "back"}, "back")
+        if t in ("home jao", "home par jao", "go home"):
+            return reply("Home ja raha hoon…", {"type": "global_action", "action": "home"}, "home")
+        if "scroll karo" in t or "scroll down" in t:
+            return reply("Scroll kar raha hoon…", {"type": "scroll_action"}, "scroll")
+        if "like karo" in t or "like kar do" in t or ("like" in t and ("youtube" in t or "video" in t)):
+            q = re.sub(r"\b(like|karo|kar|do|video|youtube|this|the|please|ko)\b", " ", t).strip()
+            q = re.sub(r"\s+", " ", q)
+            return reply("Video like kar raha hoon, sir…", {"type": "yt_like", "query": q or "trending"}, "yt_like")
+        if re.search(r"(comments|comment).*(parho|read|batao|analysis)", t) or "video ke comments" in t:
+            q = re.sub(r"\b(comments|comment|parho|read|batao|analysis|analyse|video|ke|youtube)\b", " ", t).strip()
+            q = re.sub(r"\s+", " ", q)
+            return reply("Comments parh kar analysis kar raha hoon, sir…", {"type": "yt_comments", "query": q or "trending"}, "yt_comments")
+        _m = re.search(r"comment\s+(?:karo|kar do|likho|post karo)[: ]*(.+)", t)
+        if _m:
+            return reply(f"Comment post karoon: {_m.group(1)}? Confirm karo, sir.",
+                         {"type": "yt_comment", "query": "trending", "text": _m.group(1).strip(), "sensitive": True}, "yt_comment")
+        if re.search(r"\b(weather|mausam)\b", t):
+            _wm = re.search(r"(?:in|for)\s+([a-z ]+)$", t)
+            city = _wm.group(1).strip().title() if _wm else "Islamabad"
+            wx = "Mausam abhi nahi mil saka, sir — internet check karo."
+            try:
+                import httpx as _hx
+                _g = _hx.get("https://geocoding-api.open-meteo.com/v1/search",
+                             params={"name": city, "count": 1, "language": "en", "format": "json"}, timeout=12).json()
+                _pl = (_g.get("results") or [None])[0]
+                if _pl:
+                    _w = _hx.get("https://api.open-meteo.com/v1/forecast",
+                                  params={"latitude": _pl["latitude"], "longitude": _pl["longitude"],
+                                          "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code",
+                                          "timezone": "auto"}, timeout=12).json()
+                    _c = _w.get("current", {})
+                    wx = (f"{_pl.get('name', city)} mein abhi {round(_c.get('temperature_2m', 0))}°C hai, sir. "
+                          f"Nami {_c.get('relative_humidity_2m')}% , hawa {round(_c.get('wind_speed_10m', 0))} km/h.")
+            except Exception:
+                pass
+            return reply(wx, {"type": "weather", "city": city}, "weather")
+        _m = re.fullmatch(r"(?:convert\s+)?([\d,.]+)\s*([a-z]{3})\s+(?:to|in)\s+([a-z]{3})", t)
+        if _m:
+            amt, frm, to_c = _m.group(1).replace(",", ""), _m.group(2).upper(), _m.group(3).upper()
+            txt = "Currency rate abhi nahi mil saka, sir — internet check karo."
+            try:
+                import httpx as _hx
+                _r = _hx.get(f"https://open.er-api.com/v6/latest/{frm}", timeout=12).json()
+                _rate = (_r.get("rates") or {}).get(to_c)
+                if _rate:
+                    txt = f"{amt} {frm} = {float(amt) * float(_rate):,.2f} {to_c}, sir. (Live rate)"
+            except Exception:
+                pass
+            return reply(txt, {"type": "currency", "amount": amt, "from": frm, "to": to_c}, "currency")
+        _m = re.search(r"\b(bitcoin|btc|ethereum|eth|solana)\b", t)
+        if _m and re.search(r"price|rate|qimat|kitna", t):
+            _ids = {"bitcoin": "bitcoin", "btc": "bitcoin", "ethereum": "ethereum", "eth": "ethereum", "solana": "solana"}
+            _cid = _ids[_m.group(1)]
+            txt = f"{_cid.title()} ki price abhi nahi mil saka, sir."
+            try:
+                import httpx as _hx
+                _j = _hx.get("https://api.coingecko.com/api/v3/simple/price",
+                             params={"ids": _cid, "vs_currencies": "usd,pkr"}, timeout=12).json()
+                _v = _j.get(_cid) or {}
+                if _v:
+                    txt = f"{_cid.title()} ki price ${float(_v.get('usd', 0)):,.2f} — PKR {float(_v.get('pkr', 0)):,.0f}, sir."
+            except Exception:
+                pass
+            return reply(txt, {"type": "crypto", "coinId": _cid, "coinName": _cid.title()}, "crypto")
+        _m = re.match(r"^([a-z][a-z ]*?)\s+(?:kholo|khol do)$", t) or re.match(r"^(?:open|launch|start)\s+(.+)$", t)
+        if _m and not re.search(r"calculator|whatsapp|youtube|gmail|torch|\d", _m.group(1)):
+            return reply(f"{_m.group(1).strip().title()} khol raha hoon, sir…",
+                         {"type": "open_named_app", "app": _m.group(1).strip()}, "open_named_app")
 
         # --- joke / small talk
         if "joke" in t:

@@ -243,6 +243,26 @@ class MainActivity : Activity() {
         return ""
     }
 
+
+    /** All launchable apps on the device as (label, package), sorted by label. */
+    @Suppress("DEPRECATION")
+    private fun launchableApps(): List<Pair<String, String>> {
+        return try {
+            val pm = packageManager
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val infos = pm.queryIntentActivities(intent, 0)
+            val map = LinkedHashMap<String, String>()
+            for (r in infos) {
+                val pkg = r.activityInfo.packageName
+                if (pkg == packageName) continue
+                if (!map.containsKey(pkg)) map[pkg] = r.loadLabel(pm).toString()
+            }
+            map.entries.map { it.value to it.key }.sortedBy { it.first.lowercase() }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
     private fun resolvePhoneOuter(nameOrPhone: String): String {
         val raw = nameOrPhone.trim()
         val digits = raw.replace(Regex("[^\\d+]"), "")
@@ -605,12 +625,12 @@ class MainActivity : Activity() {
         fun whatsappAutoSend(contactName: String, phone: String, text: String): Boolean {
             val resolved = resolvePhoneOuter(phone.ifBlank { contactName })
             val msg = text ?: ""
-            HashAsisAccessibilityService.arm(msg)
+            HashAsisAccessibilityService.startJob("wa_send", msg)
             val encoded = URLEncoder.encode(msg, "UTF-8").replace("+", "%20")
             val url = if (resolved.isNotBlank()) "https://wa.me/$resolved?text=$encoded"
                       else "https://wa.me/?text=$encoded"
             val opened = startView(url)
-            if (!opened) { HashAsisAccessibilityService.armed = false }
+            if (!opened) { HashAsisAccessibilityService.clearJob() }
             return opened
         }
 
@@ -653,6 +673,161 @@ class MainActivity : Activity() {
                 runOnUiThread { requestPermissions(arrayOf(perm), 9) }
                 false
             }
+        }
+
+
+        /* ---------- 1.1.0 Agent bridge ---------- */
+
+        @JavascriptInterface
+        fun getInstalledApps(): String {
+            val arr = JSONArray()
+            for ((label, pkg) in launchableApps()) {
+                val o = JSONObject()
+                o.put("name", label)
+                o.put("pkg", pkg)
+                arr.put(o)
+            }
+            return arr.toString()
+        }
+
+        @JavascriptInterface
+        fun openNamedApp(name: String): String {
+            val q = name.trim().lowercase()
+            if (q.isBlank()) return ""
+            val apps = launchableApps()
+            val match = apps.firstOrNull { it.first.lowercase() == q }
+                ?: apps.firstOrNull { it.first.lowercase().startsWith(q) }
+                ?: apps.firstOrNull { it.first.lowercase().contains(q) || it.second.lowercase().contains(q) }
+                ?: return ""
+            return try {
+                val launch = packageManager.getLaunchIntentForPackage(match.second)
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launch)
+                    match.first
+                } else ""
+            } catch (e: Exception) { "" }
+        }
+
+        @JavascriptInterface
+        fun notifAccessEnabled(): Boolean {
+            return try {
+                val enabled = Settings.Secure.getString(
+                    contentResolver, Settings.Secure.ENABLED_NOTIFICATION_LISTENERS
+                ).orEmpty()
+                enabled.contains(packageName)
+            } catch (e: Exception) { false }
+        }
+
+        @JavascriptInterface
+        fun openNotificationAccess(): Boolean {
+            return try {
+                val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                true
+            } catch (e: Exception) { false }
+        }
+
+        @JavascriptInterface
+        fun getNotifications(pkg: String): String {
+            return try {
+                val prefs = getSharedPreferences("hashasis_notifs", MODE_PRIVATE)
+                val want = pkg.trim()
+                if (want.isNotBlank()) {
+                    prefs.getString(want, "[]") ?: "[]"
+                } else {
+                    val all = mutableListOf<JSONObject>()
+                    for ((_, v) in prefs.all) {
+                        if (v !is String) continue
+                        try {
+                            val arr = JSONArray(v)
+                            for (i in 0 until arr.length()) all.add(arr.optJSONObject(i) ?: continue)
+                        } catch (e: Exception) {}
+                    }
+                    all.sortByDescending { it.optLong("at", 0) }
+                    val out = JSONArray()
+                    all.take(20).forEach { out.put(it) }
+                    out.toString()
+                }
+            } catch (e: Exception) { "[]" }
+        }
+
+        @JavascriptInterface
+        fun startAgentJob(type: String, payload: String): Boolean {
+            HashAsisAccessibilityService.startJob(type ?: "", payload ?: "")
+            return true
+        }
+
+        @JavascriptInterface
+        fun jobResult(): String {
+            return try {
+                val prefs = getSharedPreferences("hashasis_agent", MODE_PRIVATE)
+                prefs.getString("job_result", "{}") ?: "{}"
+            } catch (e: Exception) { "{}" }
+        }
+
+        @JavascriptInterface
+        fun waReadChat(contactName: String, phone: String): Boolean {
+            val resolved = resolvePhoneOuter(phone.ifBlank { contactName })
+            HashAsisAccessibilityService.startJob("wa_read", "")
+            val url = if (resolved.isNotBlank()) "https://wa.me/$resolved" else "https://wa.me/"
+            return startView(url)
+        }
+
+        @JavascriptInterface
+        fun screenRead(): Boolean {
+            HashAsisAccessibilityService.startJob("screen_read", "")
+            return true
+        }
+
+        @JavascriptInterface
+        fun tapText(text: String): Boolean {
+            HashAsisAccessibilityService.startJob("tap_text", text ?: "")
+            return true
+        }
+
+        @JavascriptInterface
+        fun doScroll(): Boolean {
+            HashAsisAccessibilityService.startJob("scroll", "")
+            return true
+        }
+
+        @JavascriptInterface
+        fun globalAction(action: String): Boolean {
+            val svc = HashAsisAccessibilityService.instance ?: return false
+            return try {
+                when (action) {
+                    "back" -> svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                    "home" -> svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+                    "recents" -> svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS)
+                    "notifications" -> svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
+                    else -> false
+                }
+            } catch (e: Exception) { false }
+        }
+
+        @JavascriptInterface
+        fun ytTask(action: String, query: String, text: String): Boolean {
+            val type = when (action) {
+                "like" -> "yt_like"
+                "comments" -> "yt_comments"
+                else -> "yt_comment"
+            }
+            HashAsisAccessibilityService.startJob(type, text ?: "")
+            val url = "https://www.youtube.com/results?search_query=" +
+                URLEncoder.encode(query.ifBlank { "trending" }, "UTF-8")
+            return try {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                intent.setPackage("com.google.android.youtube")
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try {
+                    startActivity(intent)
+                    true
+                } catch (e: Exception) {
+                    startView(url)
+                }
+            } catch (e: Exception) { startView(url) }
         }
 
         @JavascriptInterface
