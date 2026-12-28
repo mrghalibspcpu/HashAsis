@@ -11,8 +11,12 @@ android {
         applicationId = "com.hashasis.assistant"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.2.0"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -52,6 +56,7 @@ android {
 }
 
 dependencies {
-    // No heavy dependencies: framework Activity + WebView + native Speech/TTS.
-    // This keeps the APK small, fast and foolproof.
+    // On-device AI (built into the APK, no API key / no internet needed).
+    // CPU inference only; model file is fetched in CI into assets/model.task.
+    implementation("com.google.mediapipe:tasks-genai:0.10.14")
 }

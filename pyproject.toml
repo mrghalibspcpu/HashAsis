@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "HashAsis"
-version = "1.1.0"
+version = "1.2.0"
 description = "HashAsis — Hash Assistant. Your personal Jarvis, on your phone. Local-first AI inspired by OpenJarvis."
 readme = "README.md"
 requires-python = ">=3.11"

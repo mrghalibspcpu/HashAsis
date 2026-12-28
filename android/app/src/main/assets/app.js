@@ -280,6 +280,13 @@ function thinkLocal(rawInput){
     const c=calculate(t);if(c)return reply(`The answer is ${c.shown}${hon()}.`,{type:"calculator",expression:c.expr,result:c.value},"calculator");
   }
 
+  if(/(sqrt|sin\(|cos\(|tan\(|log\(|ln\(|\^)/.test(t)&&/\d/.test(t)){
+    const ex=t.replace(/^(calculate|compute|what is|how much is|)\s*/,"")
+      .replace(/÷/g,"/").replace(/×/g,"*")
+      .replace(/[^0-9a-z+\-*/().%^ ]/gi,"").trim();
+    if(ex&&/\d/.test(ex))return reply(`Hisab kar raha hoon${hon()}…`,{type:"mathjs",expr:ex},"mathjs");
+  }
+
   /* timer / alarm */
   if(/timer|countdown|remind me in \d/.test(t)){
     const secs=parseTimerSeconds(t);
@@ -368,7 +375,7 @@ function thinkLocal(rawInput){
       {type:"gmail_compose",to:realTo,subject:subj,body,url:gmailLink(realTo,subj,body),sensitive:true},"gmail");
   }
 
-  /* --- 1.1.0 Agent: screen, WhatsApp reading, YouTube tasks, live info (no API key needed) --- */
+  /* --- 1.2.0 Agent: screen, WhatsApp reading, YouTube tasks, live info (no API key needed) --- */
   m=t.match(/mera naam\s+([a-z][a-z]*)\s+hai/)||t.match(/my name is\s+([a-z][a-z]*)/);
   if(m){ settings.name=titleCase(m[1].trim()); saveSettings(); renderGreeting();
     return reply(`Samajh gaya${hon()}. Aaj se tumhara naam ${settings.name} save kar liya — main isi naam se bulaunga.`); }
@@ -477,14 +484,126 @@ function thinkLocal(rawInput){
   m=t.match(/(?:search (?:the web )?for|google)\s+(.+)/);
   if(m&&!/youtube/.test(t))return reply(`Web par search kar raha hoon: ${m[1].trim()}${hon()}.`,{type:"open_url",url:"https://www.google.com/search?q="+encodeURIComponent(m[1].trim())},"web_search");
 
-  if(/joke|lateefa|mazak/.test(t))return reply(`Why did the smartphone go to therapy${hon()}? Too many unfinished notifications. ...Theek hai, joke bank mein daal diya. Ek aur: Lecturer: “Kal class mein 5 ghayab the.” Student: “Sir, wo 5 hi to class mein aaye the!”`);
+  if(/joke|lateefa|mazak/.test(t)){
+    const JOKES=[
+      "Teacher: Kal class mein 5 ghayab thay. Student: Sir, woh 5 hi to class mein aye thay!",
+      "Doctor: Tumhein aram ki sakht zaroorat hai. Mareez: Lekin doctor sahab, main to bhool gaya tha ke main kaun hoon?",
+      "Pappu exam mein fail ho gaya. Baap: Kyun fail hue? Pappu: Paper mein sawal hi nahi thay, sirf jawab likhnay thay!",
+      "Why did the smartphone go to therapy? Too many unfinished notifications!",
+      "Electrician ki biwi: Tum bijli se darti ho? Electrician: Nahi, current affairs se darti hoon... matlab current se?"
+    ];
+    return reply(JOKES[new Date().getDate()%JOKES.length]+" "+hon()+".");
+  }
   if(/i love you|tum se pyar/.test(t))return reply(`Aur main${hon()} tumhari productivity ka deewana hoon. Chalo aaj ka din effortless banate hain.`);
   if(/story|kahani/.test(t))return reply(`Ek chhoti kahani${hon()}: ek ladka roz subah uth kar kehta tha, “Kal se pakka.” Ek din HashAsis ne calendar mein uski meeting laga di — aur wo waqt par pohanch gaya. Moral: system lagao, willpower nahi. Ab batao, aaj kya karna hai?`);
-  return null; /* open chat → AI connector / Wikipedia / friendly fallback */
+  /* --- 1.2.0 Built-in knowledge pack (offline, no API) --- */
+  if(/pakistan.*(found|banaya|azadi|independence)|quaid|jinnah|14 august|pakistan kab bana/.test(t))
+    return reply(`Pakistan 14 August 1947 ko bana${hon()}. Is ke founder Quaid-e-Azam Muhammad Ali Jinnah hain. Darul hukumat Islamabad hai aur qomi zuban Urdu hai.`);
+  if(/national (flower|animal|tree|language|motto)|qomi phool|qomi janwar|qomi shajar|qomi zuban/.test(t))
+    return reply(`Pakistan ka qomi phool Chambeli (Jasmine) hai, qomi janwar Markhor, qomi shajar Deodar aur qomi zuban Urdu hai${hon()}.`);
+  if(/five pillars|islam ke 5|panch rukn|islam ke rukn/.test(t))
+    return reply(`Islam ke 5 rukn hain${hon()}: 1) Kalima (La ilaha illallah Muhammadur Rasulullah), 2) Namaz, 3) Roza, 4) Zakat, 5) Hajj (istitaat ho to).`);
+  if(/how many surah|surah kitni|quran mein kitni surat|114/.test(t)&&/surah|surat|quran/.test(t))
+    return reply(`Quran mein 114 surah hain${hon()}. Sab se lambi Surah Al-Baqarah (286 ayat) aur sab se chhoti Surah Al-Kausar (3 ayat) hai.`);
+  if(/longest surah|sab se lambi surah/.test(t))
+    return reply(`Sab se lambi surah Surah Al-Baqarah hai — 286 ayat${hon()}.`);
+  if(/first surah|pehli surah/.test(t))
+    return reply(`Pehli surah Surah Al-Fatihah hai — namaz mein har rakat mein parhi jati hai${hon()}.`);
+  if(/planets|sayyaray|seyaray|seharay/.test(t))
+    return reply(`Suraj ke 8 sayyaray hain${hon()}: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune. Sab se bara Jupiter hai, suraj ke sab se qareeb Mercury.`);
+  if(/how many bones|haddiyan kitni|insan ki haddiyan/.test(t))
+    return reply(`Ek bare insan ke jism mein 206 haddiyan hoti hain${hon()} (bachpan mein zyada hoti hain, bari umar mein jud jati hain).`);
+  if(/largest ocean|sab se bara samandar|sab se bara darya|longest river|sab se uncha pahar|highest mountain|sab se bara mulk|largest country/.test(t))
+    return reply(`Chand aham maloomat${hon()}:\n• Sab se bara samandar: Pacific Ocean\n• Sab se lamba darya: River Nile (lagbhag 6,650 km)\n• Sab se uncha pahar: Mount Everest (8,849 meter)\n• Raba (area) ke lihaz se sab se bara mulk: Russia`);
+  if(/cricket world cup|world cup (kon|kis ne)|2023 world cup/.test(t))
+    return reply(`Cricket World Cup${hon()}: 2023 ka ODI World Cup Australia ne jeeta tha. 2024 ka T20 World Cup India ne jeeta. Pakistan ne 1992 (ODI) aur 2009 (T20) World Cup jeeta hai.`);
+  if(/average|ausat/.test(t)){
+    const nums=(t.match(/-?\d+(\.\d+)?/g)||[]).map(Number);
+    if(nums.length>=2&&nums.length<=20){const avg=nums.reduce((a,b)=>a+b,0)/nums.length;
+      return reply(`In numbers ka average ${Math.round(avg*100)/100} hai${hon()} (numbers: ${nums.join(", ")}).`,{type:"none"},"average");}
+  }
+  if(/simple interest|sood kitna|interest nikalo/.test(t)){
+    const nums=(t.match(/[\d,.]+/g)||[]).map(x=>parseFloat(x.replace(/,/g,""))).filter(x=>!isNaN(x));
+    if(nums.length>=3){const pp=nums[0],rr=nums[1],yy=nums[2],si=pp*rr*yy/100;
+      return reply(`Simple sood (interest): ${pp} par ${rr}% jab ${yy} saal = ${Math.round(si*100)/100} rupay${hon()}. Kul rakam banegi ${Math.round((pp+si)*100)/100}.`,{type:"none"},"interest");}
+    return reply(`Simple interest ke liye is tarah bolo${hon()}: "50000 par 5 percent 3 saal simple interest"`);
+  }
+  if(/percent change|percent farq|kitna percent bara|kitna percent gira|percent ka farq/.test(t)){
+    const nums=(t.match(/[\d,.]+/g)||[]).map(x=>parseFloat(x.replace(/,/g,""))).filter(x=>!isNaN(x));
+    if(nums.length>=2&&nums[0]!==0){const pct=(nums[1]-nums[0])/nums[0]*100;
+      return reply(`${nums[0]} se ${nums[1]} tak ${pct>=0?"bara":"girawat"} ${Math.abs(Math.round(pct*100)/100)}% hai${hon()}.`,{type:"none"},"pctchange");}
+  }
+  if(/poem|nazm|shair likho|poetry/.test(t)){
+    let topic="zindagi";
+    const tops={dosti:"dosti",mohabbat:"mohabbat",maa:"maa",madar:"maa",baap:"baap",pakistan:"Pakistan",umeed:"umeed",school:"school"};
+    for(const k in tops)if(t.includes(k))topic=tops[k];
+    return reply(`${topic} par chhoti si nazm${hon()}:\n\nHar subah nayi umeed lekar uthta hai dil,\n${topic} ka naam lekar bharosa karta hai dil.\nRasta mushkil sahi, manzil apni hai,\nMehnat se har andheri raat asaan hai.\n\nPasand aye to bolo "ek aur nazm".`,{type:"none"},"poem");
+  }
+  if(/dua karo|mujhe dua|motivation|hosla afzai|himmat|quote sunao/.test(t)){
+    const QUOTES=[
+      "Mehnat kabhi zaya nahi jati, bas waqt lagta hai.",
+      "Jo rukta nahi, wo haar nahi sakta.",
+      "Har bari kamyabi ke peechay chhoti chhoti koshishein hoti hain.",
+      "Mushkil waqt sirf tumhein mazboot banata hai.",
+      "Kal se behtar aaj shuru karo."
+    ];
+    return reply(`Aaj ki baat${hon()}: “${QUOTES[new Date().getDate()%QUOTES.length]}” Allah tumhein kamyab kare.`,{type:"none"},"quote");
+  }
+  if(/tumhari umar|tum kitne saal|how old are you/.test(t))
+    return reply(`Main HashAsis software hoon${hon()} — mera version 1.2.0 hai, umar saalon mein nahi gin-ti. Lekin tum pooch sakte ho, jawab dunga!`);
+  /* country facts: currency / language */
+  {
+    const FACTS={japan:{cur:"Yen (¥)",lang:"Japanese"},china:{cur:"Yuan",lang:"Mandarin"},india:{cur:"Rupee (₹)",lang:"Hindi/English"},america:{cur:"Dollar ($)",lang:"English"},usa:{cur:"Dollar ($)",lang:"English"},england:{cur:"Pound (£)",lang:"English"},france:{cur:"Euro (€)",lang:"French"},germany:{cur:"Euro (€)",lang:"German"},italy:{cur:"Euro (€)",lang:"Italian"},spain:{cur:"Euro (€)",lang:"Spanish"},turkey:{cur:"Lira",lang:"Turkish"},canada:{cur:"Canadian Dollar ($)",lang:"English/French"},australia:{cur:"Australian Dollar ($)",lang:"English"},pakistan:{cur:"Rupee (Rs)",lang:"Urdu"},korea:{cur:"Won",lang:"Korean"},"south korea":{cur:"Won",lang:"Korean"},brazil:{cur:"Real (R$)",lang:"Portuguese"},russia:{cur:"Rouble",lang:"Russian"},egypt:{cur:"Egyptian Pound",lang:"Arabic"},iran:{cur:"Rial",lang:"Persian (Farsi)"},afghanistan:{cur:"Afghani",lang:"Pashto/Dari"},bangladesh:{cur:"Taka",lang:"Bengali"},malaysia:{cur:"Ringgit (RM)",lang:"Malay"},indonesia:{cur:"Rupiah",lang:"Indonesian"},thailand:{cur:"Baht",lang:"Thai"},qatar:{cur:"Riyal",lang:"Arabic"},"saudi arabia":{cur:"Riyal",lang:"Arabic"},uae:{cur:"Dirham",lang:"Arabic"},emirates:{cur:"Dirham",lang:"Arabic"}};
+    for(const ctry in FACTS){
+      if(t.includes(ctry)){
+        if(/currency|mudra|paisa|curency/.test(t))return reply(`${titleCase(ctry)} ki currency ${FACTS[ctry].cur} hai${hon()}.`,{type:"none"},"countryfact");
+        if(/zuban|language|bhasha|boli/.test(t))return reply(`${titleCase(ctry)} ki zuban ${FACTS[ctry].lang} hai${hon()}.`,{type:"none"},"countryfact");
+      }
+    }
+  }
+  /* word meanings: offline mini dictionary, then live dictionary */
+  if(t.length<70){
+    const MINIDICT={success:"kamyabi",happy:"khush",beautiful:"khubsurat",friend:"dost",knowledge:"ilm",courage:"himmat",freedom:"azadi",dream:"khwab",future:"mustaqbil",education:"taleem",health:"sehat",money:"paisa",time:"waqt",love:"mohabbat",peace:"aman",power:"taqat",life:"zindagi",death:"maut",book:"kitab",school:"school",teacher:"ustad",student:"talib ilm",hardwork:"mehnat",honest:"imandar",brave:"bahadur",kind:"meherban",angry:"ghussa",tired:"thaka hua",hungry:"bhooka",smart:"zeheen",strong:"mazboot",weak:"kamzor",fast:"tez",slow:"ahista",big:"bara",small:"chhota",good:"achha",bad:"bura",new:"naya",old:"purana",hot:"garam",cold:"thanda"};
+    m=t.match(/(?:meaning of|matlab)\s*(?:kya hai|of)?\s*[:]?([a-z][a-z ]{1,24})/)||t.match(/^([a-z][a-z ]{1,24}?)\s+ka matlab/);
+    if(m){
+      const w=m[1].trim().replace(/\?+$/,"").replace(/\s+kya hai$/,"");
+      if(MINIDICT[w])return reply(`"${w}" ka matlab hai: ${MINIDICT[w]}${hon()}.`,{type:"none"},"define");
+      if(/^[a-z ]+$/.test(w)&&w.split(" ").length<=3)
+        return reply(`"${titleCase(w)}" ka matlab dhoondh raha hoon${hon()}…`,{type:"define",word:w},"define");
+    }
+  }
+
+  return null; /* open chat → built-in AI / Wiki / API / friendly fallback */
 }
 
 /* ---------------- AI connectors (real open chat) ---------------- */
 const AI_SYSTEM="You are HashAsis, a Jarvis-style personal assistant on the user's phone. Loyal, efficient, calm, lightly witty, occasional 'sir'. Keep spoken replies short and clear, no markdown. User may write English or Roman Urdu — reply in the same language style (Roman Urdu if they use Roman Urdu). When they ask you to do tasks, just chat naturally; app tasks are handled by your tools.";
+/* ---------------- built-in on-device AI (no API, no internet) ---------------- */
+let llmSeq=0; const llmResolvers={};
+window.__hashasisLlmResult=(id,text)=>{ const r=llmResolvers[id]; if(r){ delete llmResolvers[id]; r(text||""); } };
+function llmAvailable(){ try{ return !!(bridge&&bridge.llmAvailable&&bridge.llmAvailable()); }catch(e){ return false; } }
+function llmChat(prompt){
+  return new Promise(res=>{
+    if(!(bridge&&bridge.llmChatAsync)){res("");return;}
+    const id=++llmSeq; llmResolvers[id]=res;
+    let started=false;
+    try{ started=bridge.llmChatAsync(id,prompt); }catch(e){}
+    if(!started){ delete llmResolvers[id]; res(""); return; }
+    setTimeout(()=>{ if(llmResolvers[id]){ delete llmResolvers[id]; res(""); } },100000);
+  });
+}
+/* Chhota on-device model: aam sawal/guftagu ke liye. Lambi soch par internet/API wala behtar hai lekin ye hamesha offline chalta hai. */
+async function builtInChat(raw){
+  if(!llmAvailable())return null;
+  try{
+    const hist=(chatHistory||[]).slice(-6).map(h=>`${h.role==="user"?"User":"Assistant"}: ${h.text}`).join("\n");
+    const prompt=`You are HashAsis, a friendly Jarvis assistant on the user's phone. Reply shortly and clearly. Use the user's language: English or Roman Urdu. No markdown.\n${hist}\nUser: ${raw}\nAssistant:`;
+    const ans=await llmChat(prompt);
+    const txt=(ans||"").trim();
+    return txt?txt.slice(0,900):null;
+  }catch(e){ return null; }
+}
+
 async function aiChat(raw){
   const hist=chatHistory.slice(-10);
   try{
@@ -551,8 +670,9 @@ async function think(raw){
   if(local)return local;
   if(els.typing)els.typing.classList.remove("hidden");
   let ans=null;
-  if(hasAI())ans=await aiChat(raw);
   if(!ans)ans=await wikiAnswer(raw);
+  if(!ans)ans=await builtInChat(raw);
+  if(!ans&&hasAI())ans=await aiChat(raw);
   if(els.typing)els.typing.classList.add("hidden");
   if(ans)return reply(hasAI()?ans:ans,{type:"none"},"knowledge");
   return friendlyFallback(raw);
@@ -562,7 +682,7 @@ async function think(raw){
 function openExternal(url){ if(bridge&&bridge.openUrl){ if(bridge.openUrl(url))return; } window.open(url,"_blank"); }
 function followUp(text){ addMsg("bot",text); if(settings.voice)speak(text); }
 
-/* ---------------- agent job helpers (1.1.0) ---------------- */
+/* ---------------- agent job helpers (1.2.0) ---------------- */
 const WEATHER_CODES={0:"dhup nikli hui saaf",1:"zyada tar saaf",2:"halke badal",3:"badal chaye hue hain",45:"dhund hai",48:"dhund hai",51:"halki boondabandi",53:"boondabandi",55:"tez boondabandi",61:"halki barish",63:"barish ho rahi hai",65:"tez barish",71:"halki barf",73:"barf gir rahi hai",75:"tez barf",80:"halki musladhar barish",81:"musladhar barish",82:"tez musladhar barish",95:"garaj chamak ke saath barish",96:"garaj chamak",99:"garaj chamak"};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitForJob(timeoutMs=18000){
@@ -817,6 +937,23 @@ async function executeAction(a){
           followUp(`${a.coinName} ki price: $${Number(v.usd).toLocaleString(undefined,{maximumFractionDigits:2})} — PKR ${Number(v.pkr).toLocaleString(undefined,{maximumFractionDigits:0})}${hon()}.`);
         }catch(e){ followUp(`${a.coinName} ki price abhi nahi mil saka${hon()} — internet check karo.`); }
         break; }
+      case "define": {
+        try{
+          const r=await (await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(a.word))).json();
+          const e0=Array.isArray(r)&&r[0];
+          const defs=e0&&e0.meanings&&e0.meanings[0]&&e0.meanings[0].definitions&&e0.meanings[0].definitions[0];
+          if(defs)followUp(`"${a.word}"${e0.phonetic?(" ("+e0.phonetic+")"):""} — ${defs.definition}${hon()}`);
+          else throw new Error("no def");
+        }catch(e){ followUp(`"${a.word}" ka matlab dictionary mein nahi mila${hon()}. Internet check karo, ya word thora saaf likho.`); }
+        break; }
+      case "mathjs": {
+        try{
+          const txt=await (await fetch("https://api.mathjs.org/v4/?expr="+encodeURIComponent(a.expr))).text();
+          const v=parseFloat(txt);
+          if(isNaN(v))throw new Error("bad");
+          followUp(`Result: ${Math.round(v*1e8)/1e8}${hon()}.`);
+        }catch(e){ followUp(`Ye hisab abhi nahi ho saka${hon()}. Thora saaf likh kar dobara bolo.`); }
+        break; }
       case "open_app": {
         if(bridge&&bridge.openApp&&bridge.openApp(a.package||"",a.app||""))break;
         const urls={whatsapp:"https://wa.me/",youtube:"https://www.youtube.com",gmail:"https://mail.google.com",
@@ -1057,13 +1194,14 @@ if($("calForm"))$("calForm").addEventListener("submit",e=>{
 
 /* ---------------- connectors UI ---------------- */
 const CONNECTOR_DEFS=[
- {id:"ai",icon:"🧠",name:"AI Brain — Asli Guftagu (Chat)",badge:"Free key · 2 min",
-  desc:"Groq ya Gemini ki free key lagao — HashAsis har sawal ka jawab dega, baat karega, samjhaye ga. Yehi wo cheez hai jo isey asal Jarvis banati hai.",
+ {id:"ai",icon:"🧠",name:"Built-in AI — App ke andar hi (No API)",badge:"Offline · No key",
+  desc:"HashAsis mein chhota AI model app ke andar bunda hai — internet aur API key ke baghair aam sawalon ke jawab aur guftagu. Neeche keys sirf optional hain (zyada behtar jawab ke liye); na lagao to bhi built-in AI + live maloomat chalegi.",
   fields:[{k:"groq",label:"Groq API key (free, sab se tez)",ph:"gsk_…",help:"console.groq.com → API Keys"},
           {k:"gemini",label:"Gemini API key (alternative)",ph:"AIza…",help:"aistudio.google.com → Get API key"},
           {k:"openai",label:"OpenAI key (optional)",ph:"sk-…",help:"platform.openai.com"}],
   configured:c=>!!(c.groq||c.gemini||c.openai),
   test:async c=>{
+    if(llmAvailable()){ const ans=await llmChat("Say OK only."); return ans&&ans.trim()?("Built-in AI chal raha hai ✅ Us ne kaha: "+ans.trim().slice(0,60)):"Built-in AI load hai, lekin jawab slow/empty aya — dobara test karo."; }
     if(c.groq){const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.groq},body:JSON.stringify({model:"llama-3.3-70b-versatile",messages:[{role:"user",content:"Say OK"}],max_tokens:5})});const j=await r.json();if(j.choices)return"Groq key chal rahi hai ✅ Ab mujhse kuch bhi poochho.";throw new Error((j.error&&j.error.message)||"Groq key reject"); }
     if(c.gemini){const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+encodeURIComponent(c.gemini),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"Say OK"}]}]})});const j=await r.json();if(j.candidates)return"Gemini key chal rahi hai ✅";throw new Error("Gemini key reject"); }
     if(c.openai){const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.openai},body:JSON.stringify({model:"gpt-4o-mini",messages:[{role:"user",content:"Say OK"}],max_tokens:5})});const j=await r.json();if(j.choices)return"OpenAI key chal rahi hai ✅";throw new Error((j.error&&j.error.message)||"OpenAI key reject"); }
@@ -1172,7 +1310,7 @@ function renderConnectors(){
 }
 
 
-/* ---------------- connected apps (1.1.0) ---------------- */
+/* ---------------- connected apps (1.2.0) ---------------- */
 const LS_CONNAPPS="hashasis_connected_apps_v1";
 let connectedApps=new Set(JSON.parse(localStorage.getItem(LS_CONNAPPS)||'["com.whatsapp","com.google.android.youtube","com.google.android.gm","com.android.chrome","com.spotify.music","org.telegram.messenger","com.instagram.android"]'));
 const saveConnectedApps=()=>localStorage.setItem(LS_CONNAPPS,JSON.stringify([...connectedApps]));
@@ -1245,7 +1383,7 @@ function bindSettings(){
   };
   if($("voiceLang"))$("voiceLang").onchange=e=>{settings.lang=e.target.value;saveSettings();toast("🗣 Voice language: "+settings.lang);if(settings.voice)speak("Testing my voice.");};
   $("bridgeInfo").textContent=bridge
-    ?"Android app mode ✅ Native voice, in-app YouTube player, asal call/SMS (permissions se), torch, device calendar aur WhatsApp auto-send available."
+    ?("Android app mode ✅ Native voice, in-app YouTube player, asal call/SMS (permissions se), torch, device calendar aur WhatsApp auto-send available. Built-in AI: "+(llmAvailable()?"ready hai ✅ (offline model app ke andar)":"lite mode (model nahi mila — offline brain chal raha hai)"))
     :(SERVER_MODE?"Web + server mode: Gmail/Telegram connectors server se asal kaam karenge. APK install karo to device wale tasks bhi milenge."
                  :"Web mode: chat + voice (Chrome) + AI/Gmail/Telegram connectors. APK se device tasks.");
   $("modeLine").textContent=bridge?"Android app (native)":(SERVER_MODE?"Web + Python server":"Web (offline brain)");
@@ -1268,7 +1406,7 @@ if($("ytClose"))$("ytClose").onclick=()=>{const f=$("ytFrame");if(f)f.src="";$("
 renderGreeting();renderCalendar();renderConnectors();bindSettings();renderConnectedApps();
 if(bridge&&bridge.getInstalledApps)refreshInstalledApps();
 if(bridge&&bridge.listCalendar)refreshDeviceCalendar();
-const welcome=`Assalamu alaikum${hon()}${myName()} — HashAsis 1.1.0 Agent hazir hai. Bina kisi API ke main khud kaam karta hoon: hisab, mausam, currency, calendar, calls, YouTube, WhatsApp. 🎤 dabao aur bolo — jaise "Mausam kaisa hai", "Screen parho", "Mere WhatsApp messages parho".`;
+const welcome=`Assalamu alaikum${hon()}${myName()} — HashAsis 1.2.0 Agent hazir hai. Bina kisi API ke main khud kaam karta hoon: hisab, mausam, currency, calendar, calls, YouTube, WhatsApp. 🎤 dabao aur bolo — jaise "Mausam kaisa hai", "Screen parho", "Mere WhatsApp messages parho".`;
 addMsg("bot",welcome);
 if(SERVER_MODE&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 if(settings.wake)setWakeMode(true,true);

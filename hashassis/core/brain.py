@@ -354,6 +354,71 @@ class Brain:
             return reply(f"{_m.group(1).strip().title()} khol raha hoon, sir…",
                          {"type": "open_named_app", "app": _m.group(1).strip()}, "open_named_app")
 
+
+        # --- 1.2.0 built-in knowledge pack (offline, no API) ---
+        if re.search(r"pakistan.*(found|banaya|azadi|independence)|quaid|jinnah|14 august", t):
+            return reply("Pakistan 14 August 1947 ko bana, sir. Founder Quaid-e-Azam Muhammad Ali Jinnah hain, capital Islamabad, qomi zuban Urdu.")
+        if "five pillars" in t or "islam ke 5" in t or "panch rukn" in t:
+            return reply("Islam ke 5 rukn: Kalima, Namaz, Roza, Zakat, Hajj (istitaat ho to), sir.")
+        if "how many surah" in t or "surah kitni" in t or ("114" in t and "surah" in t):
+            return reply("Quran mein 114 surah hain, sir. Sab se lambi Al-Baqarah (286 ayat), sab se chhoti Al-Kausar.")
+        if "planets" in t or "sayyaray" in t:
+            return reply("8 sayyaray hain, sir: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.")
+        if "how many bones" in t or "haddiyan kitni" in t:
+            return reply("Bare insan mein 206 haddiyan hoti hain, sir.")
+        if "national flower" in t or "qomi phool" in t:
+            return reply("Pakistan ka qomi phool Chambeli (Jasmine) hai, sir. Qomi janwar Markhor, qomi shajar Deodar.")
+        _facts = {
+            "japan": ("Yen", "Japanese"), "china": ("Yuan", "Mandarin"), "india": ("Rupee (INR)", "Hindi"),
+            "usa": ("Dollar ($)", "English"), "america": ("Dollar ($)", "English"), "england": ("Pound", "English"),
+            "france": ("Euro", "French"), "germany": ("Euro", "German"), "turkey": ("Lira", "Turkish"),
+            "canada": ("Canadian Dollar", "English/French"), "australia": ("Australian Dollar", "English"),
+            "pakistan": ("Rupee (PKR)", "Urdu"), "brazil": ("Real", "Portuguese"), "russia": ("Rouble", "Russian"),
+            "egypt": ("Egyptian Pound", "Arabic"), "iran": ("Rial", "Persian"), "bangladesh": ("Taka", "Bengali"),
+            "malaysia": ("Ringgit", "Malay"), "thailand": ("Baht", "Thai"), "qatar": ("Riyal", "Arabic"),
+            "saudi arabia": ("Riyal", "Arabic"), "uae": ("Dirham", "Arabic"), "emirates": ("Dirham", "Arabic"),
+            "korea": ("Won", "Korean"),
+        }
+        for _ctry, (_cur, _lang) in _facts.items():
+            if _ctry in t:
+                if re.search(r"currency|mudra|paisa|curency", t):
+                    return reply(f"{_ctry.title()} ki currency {_cur} hai, sir.", intent="countryfact")
+                if re.search(r"zuban|language|bhasha|boli", t):
+                    return reply(f"{_ctry.title()} ki zuban {_lang} hai, sir.", intent="countryfact")
+        if "average" in t or "ausat" in t:
+            _nums = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", t)]
+            if 2 <= len(_nums) <= 20:
+                _avg = sum(_nums) / len(_nums)
+                return reply(f"In numbers ka average {round(_avg, 2)} hai, sir. ({', '.join(str(int(n) if n == int(n) else n) for n in _nums)})", intent="average")
+        if "simple interest" in t or "sood kitna" in t:
+            _nums = [float(x.group(0).replace(",", "")) for x in re.finditer(r"[\d,.]+", t)]
+            if len(_nums) >= 3:
+                _si = _nums[0] * _nums[1] * _nums[2] / 100
+                return reply(f"Simple sood: {_nums[0]:g} par {_nums[1]:g}% jab {_nums[2]:g} saal = {round(_si, 2)} rupay, sir.", intent="interest")
+        if "poem" in t or "nazm" in t:
+            _topic = "zindagi"
+            for _k in ("dosti", "mohabbat", "maa", "pakistan", "umeed"):
+                if _k in t:
+                    _topic = _k
+            return reply(f"{_topic} par chhoti nazm, sir:\n\nHar subah nayi umeed lekar uthta hai dil,\n{_topic} ka naam lekar bharosa karta hai dil.\nMehnat se har mushkil asaan hai.\n\nPasand aye to bolo: ek aur nazm.", intent="poem")
+        if "meaning of" in t or "ka matlab" in t:
+            _m = re.search(r"(?:meaning of|matlab(?: kya hai)?(?: of)?\s*[:]?|([a-z][a-z ]{1,24}?)\s+ka matlab)", t)
+            _w = ""
+            _m1 = re.search(r"meaning of\s+([a-z ]+)", t)
+            _m2 = re.match(r"^([a-z][a-z ]{1,24}?)\s+ka matlab", t)
+            if _m1:
+                _w = _m1.group(1).strip()
+            elif _m2:
+                _w = _m2.group(1).strip()
+            _mini = {"success": "kamyabi", "happy": "khush", "beautiful": "khubsurat", "friend": "dost",
+                     "knowledge": "ilm", "courage": "himmat", "freedom": "azadi", "dream": "khwab",
+                     "future": "mustaqbil", "education": "taleem", "health": "sehat", "money": "paisa"}
+            if _w in _mini:
+                return reply(f'"{_w}" ka matlab hai: {_mini[_w]}, sir.', intent="define")
+            if _w and len(_w.split()) <= 3:
+                return reply(f'"{_w.title()}" ka matlab dhoondh raha hoon, sir…',
+                             {"type": "define", "word": _w}, "define")
+
         # --- joke / small talk
         if "joke" in t:
             return reply("Why did the smartphone go to therapy, sir? Too many unfinished notifications. ...I shall keep my day job.")

@@ -33,6 +33,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import org.json.JSONObject
+import com.google.mediapipe.tasks.genai.LlmInference
 import java.net.URLEncoder
 import java.util.Calendar
 import java.util.Locale
@@ -54,6 +55,8 @@ class MainActivity : Activity() {
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
     private var wakeLoop = false
+    @Volatile private var llm: LlmInference? = null
+    @Volatile private var llmReady = false
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,6 +87,7 @@ class MainActivity : Activity() {
         webView.loadUrl("file:///android_asset/index.html")
 
         initTts()
+        initLlm()
         requestNeededPermissions()
     }
 
@@ -830,6 +834,34 @@ class MainActivity : Activity() {
             } catch (e: Exception) { startView(url) }
         }
 
+
+        /* ---------- Built-in AI bridge (on-device model, no API) ---------- */
+
+        @JavascriptInterface
+        fun llmAvailable(): Boolean = llmReady && llm != null
+
+        @JavascriptInterface
+        fun llmChatAsync(id: Int, prompt: String): Boolean {
+            val inf = llm ?: return false
+            Thread {
+                val ans = try {
+                    inf.generateResponseAsync(prompt ?: "")
+                        .get(110, java.util.concurrent.TimeUnit.SECONDS) ?: ""
+                } catch (e: Exception) {
+                    ""
+                }
+                val quoted = JSONObject.quote(ans)
+                runOnUiThread {
+                    try {
+                        webView.evaluateJavascript(
+                            "window.__hashasisLlmResult && window.__hashasisLlmResult($id, $quoted)", null
+                        )
+                    } catch (e: Exception) {}
+                }
+            }.start()
+            return true
+        }
+
         @JavascriptInterface
         fun battery(): Int {
             return try {
@@ -837,6 +869,27 @@ class MainActivity : Activity() {
                 bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
             } catch (e: Exception) { -1 }
         }
+    }
+
+
+    /* ---------------- Built-in on-device AI (no API) ---------------- */
+    private fun initLlm() {
+        Thread {
+            try {
+                // If assets/model.task is missing/tiny (lite build), stay in offline-brain mode.
+                val size = try {
+                    assets.open("model.task").use { it.available() }
+                } catch (e: Exception) { 0 }
+                if (size > 1024 * 1024) {
+                    val inf = LlmInference.createFromAsset(applicationContext, "model.task")
+                    llm = inf
+                    llmReady = inf != null
+                }
+            } catch (e: Exception) {
+                llm = null
+                llmReady = false
+            }
+        }.start()
     }
 
     @Suppress("DEPRECATION")
@@ -850,6 +903,8 @@ class MainActivity : Activity() {
         try { recognizer?.destroy() } catch (e: Exception) {}
         recognizer = null
         try { tts?.stop(); tts?.shutdown() } catch (e: Exception) {}
+        try { llm?.close() } catch (e: Exception) {}
+        llm = null; llmReady = false
         tts = null
         try {
             webView.removeJavascriptInterface("AndroidBridge")

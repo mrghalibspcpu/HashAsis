@@ -43,3 +43,8 @@ Agar APK abhi install na ho, browser mein bhi HashAsis chalega (voice ke liye Ch
 - **YouTube agent:** "Video like karo", "Comments parho" (analysis milega), "Comment karo: zabardast video".
 - **Baghair API live jawab:** "Mausam kaisa hai Lahore mein?", "100 dollar kitne rupay?", "Bitcoin ki price?", "5 km kitne miles?", "Japan ka capital?", "Main 2005 mein paida hua, umar kitni?"
 - **Connected Apps:** Connect tab → Connected Apps → Refresh → jis app ko awaz se kholna hai us par Connect.
+
+## v1.2.0 — Koi API nahi chahiye
+- App mein **built-in AI** hai (phone ke andar hi chalta hai, offline). Settings mein "Built-in AI: ready" nazar aye to samjho model load hai.
+- Agar "lite mode" likha ho to samjho is build mein model bundle nahi hua — phir bhi offline brain, mausam/currency (internet par) sab chalega. Dono surat mein **koi API key lazmi nahi**.
+- Try karo: "Pakistan kab bana?", "Islam ke 5 rukn?", "Japan ki currency?", "Average of 10, 20, 30", "50000 par 5 percent 3 saal simple interest", "Success ka matlab?", "Ek nazm likho dosti par", "Mausam kaisa hai?"

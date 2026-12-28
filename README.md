@@ -11,6 +11,12 @@ tools & connectors — re-imagined as a native Android app + installable web app
 
 ---
 
+## 🆕 v1.2.0 — Built-in AI, NO API needed
+- 🧠 **On-device AI model app ke andar** (MediaPipe, offline): CI model bundle karta hai — koi API key, koi limit, koi error nahi. Aam sawal + guftagu phone par hi.
+- 📚 **Bara offline knowledge brain:** Pakistan/Islam/science/world facts, currencies, capitals, average/SI/percent-change hisab, conversions, word meanings, nazm/qoutes — baghair internet bhi.
+- 🌐 **Live free sources (auto, no key):** mausam, currency, crypto, dictionary, Wikipedia, bara math (mathjs).
+- 🔌 API keys sirf optional hain (behtar jawab ke liye) — na lagao to HashAsis phir bhi pura chalta hai.
+
 ## 🆕 v1.1.0 — Agent Edition (no API needed!)
 - 🤖 **Full mobile agent (Accessibility):** screen parho, back/home/scroll/tap-by-text, WhatsApp chat parho, YouTube like + comments parho/analysis + comment post karo — sab awaz se
 - 💬 **WhatsApp reading:** Notification Access se aane wale messages parho ("mere WhatsApp messages parho")

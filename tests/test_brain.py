@@ -71,3 +71,19 @@ def test_agent_intents_110():
     assert r["intent"] == "weather" and r["text"]  # live fetch or graceful message
     r = b.think("convert 100 USD to PKR")
     assert r["intent"] == "currency" and r["text"]
+
+def test_knowledge_pack_120():
+    r = b.think("japan ki currency kya hai")
+    assert "yen" in r["text"].lower()
+    r = b.think("pakistan kab bana aur founder kon hai")
+    assert "1947" in r["text"] and "jinnah" in r["text"].lower()
+    r = b.think("average of 10, 20, 30")
+    assert "20" in r["text"] and r["intent"] == "average"
+    r = b.think("simple interest 50000 par 5 percent 3 saal")
+    assert "7500" in r["text"]
+    r = b.think("meaning of success")
+    assert "kamyabi" in r["text"].lower()
+    r = b.think("ek nazm likho dosti par")
+    assert r["intent"] == "poem" and "dosti" in r["text"].lower()
+    r = b.think("islam ke 5 rukn batao")
+    assert "kalima" in r["text"].lower()

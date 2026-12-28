@@ -16,3 +16,4 @@ _SIGNING_SECRETS*.txt
 android/release.keystore
 *.p12
 *.keystore
+android/app/src/main/assets/model.task

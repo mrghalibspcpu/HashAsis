@@ -36,6 +36,36 @@ jobs:
         working-directory: android
         run: gradle wrapper --gradle-version 8.7 --distribution-type bin
 
+      - name: Download built-in AI model (on-device, no API)
+        continue-on-error: true
+        run: |
+          mkdir -p android/app/src/main/assets
+          URLS=(
+            "https://huggingface.co/litert-community/SmolLM2-360M-Instruct/resolve/main/SmolLM2-360M-Instruct-cpu-int4.task"
+            "https://huggingface.co/litert-community/SmolLM2-360M-Instruct/resolve/main/SmolLM2-360M-Instruct-cpu-int4.bin"
+            "https://huggingface.co/litert-community/SmolLM2-135M-Instruct/resolve/main/SmolLM2-135M-Instruct-cpu-int4.task"
+            "https://huggingface.co/litert-community/SmolLM2-135M-Instruct/resolve/main/SmolLM2-135M-Instruct-cpu-int4.bin"
+            "https://huggingface.co/litert-community/Gemma2-2B/resolve/main/gemma2-2b-it-cpu-int4.task"
+            "https://huggingface.co/litert-community/Gemma2-2B/resolve/main/Gemma2-2B-cpu-int4.task"
+          )
+          OK=no
+          for u in "${URLS[@]}"; do
+            echo "Trying model source: $u"
+            if curl -fsSL --max-time 900 -o android/app/src/main/assets/model.task "$u"; then
+              SZ=$(stat -c%s android/app/src/main/assets/model.task || echo 0)
+              echo "downloaded $SZ bytes from $u"
+              if [ "$SZ" -gt 20000000 ]; then OK=yes; break; fi
+            fi
+            rm -f android/app/src/main/assets/model.task
+          done
+          if [ "$OK" = "yes" ]; then
+            echo "::notice::Built-in AI model bundled OK ($(stat -c%s android/app/src/main/assets/model.task) bytes)"
+            ls -lh android/app/src/main/assets/model.task
+          else
+            rm -f android/app/src/main/assets/model.task
+            echo "::warning::Built-in AI model download failed — APK lite mode mein banega (offline brain phir bhi chalega)"
+          fi
+
       - name: Sync web UI into APK assets
         run: |
           mkdir -p android/app/src/main/assets
