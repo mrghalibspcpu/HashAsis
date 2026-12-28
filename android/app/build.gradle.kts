@@ -58,5 +58,5 @@ android {
 dependencies {
     // On-device AI (built into the APK, no API key / no internet needed).
     // CPU inference only; model file is fetched in CI into assets/model.task.
-    // Lite build: on-device LLM experiment re-added in v1.2.1+ if class/model available.
+    implementation("com.google.mediapipe:tasks-genai:0.10.20")
 }
